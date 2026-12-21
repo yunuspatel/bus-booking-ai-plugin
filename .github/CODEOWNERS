@@ -1,0 +1,13 @@
+# Code owners are requested for review automatically on pull requests that touch these paths.
+# Last matching pattern wins.
+* @yunuspatel
+
+# Release and publishing paths: keep these explicit so they are never changed without the owner.
+/.github/workflows/ @yunuspatel
+/package.json @yunuspatel
+/server.json @yunuspatel
+/.claude-plugin/ @yunuspatel
+/plugins/ @yunuspatel
+/mcpb/ @yunuspatel
+/DISCLAIMER.md @yunuspatel
+/LICENSE @yunuspatel
