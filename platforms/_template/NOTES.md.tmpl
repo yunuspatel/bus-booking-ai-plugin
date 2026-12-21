@@ -1,0 +1,20 @@
+# {{name}} ({{host}}): platform notes
+
+Status: draft. Nothing is automated yet. Adapter: [adapter.ts](adapter.ts). Facts for generated docs: [platform.json](platform.json).
+Onboarding guide: `.claude/skills/onboard-platform/SKILL.md`. Probe a page with `npm run platform:probe -- --url <url>`.
+
+## Discovery checklist (tick as you learn each fact; write the answer next to it)
+- [ ] Blocking popups / consent banners on load (selector of the close button):
+- [ ] Place boxes: city or station level? Autocomplete library? Minimum characters? Duplicate hidden menus?
+- [ ] Date widget: library, readonly?, selectable window, how to move months:
+- [ ] Search submit control, and what the results URL / "no service" signal looks like:
+- [ ] Results: one card per bus? How to read time, type, fare, seats left; how to open the seat map:
+- [ ] Seat map: selector for free vs taken seats, seat label source, max seats per booking:
+- [ ] Pickup / drop points: where they are chosen (seat panel, separate step, popup) and how they are listed:
+- [ ] Is a login, OTP or CAPTCHA required, and at which step? (Never automated: record it under humanCheckpoints.)
+- [ ] Passenger form: field selectors, age field?, gender control, mobile/email, Terms checkbox (custom styled?):
+- [ ] Final fare breakdown location, and the "Proceed To Payment" control:
+- [ ] Contract gaps: anything the shared adapter interface (src/session.ts) cannot express (e.g. passenger count needed at search time):
+
+## Quirks
+(What surprised you. Future you will thank you.)

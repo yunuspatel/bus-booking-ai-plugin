@@ -1,0 +1,27 @@
+{
+  "id": "tanna",
+  "name": "Tanna Travels",
+  "status": "stable",
+  "baseUrl": "https://tannabus.in/#/",
+  "places": { "granularity": "city" },
+  "examples": { "from": "Ahmedabad", "to": "Bhavnagar", "time": "4:30 PM", "seat": "19" },
+  "passengerForm": { "hasAgeField": false, "genders": ["Male", "Female", "Other"] },
+  "humanCheckpoints": [],
+  "notes": [
+    "The third passenger box on the site is the read-only seat number, not an age."
+  ],
+  "siteMap": [
+    "Home: `#FromCity`, `#ToCity` (type, then pick the dropdown option), `#txtFromDate` (readonly: click it and click the day in the calendar; use the arrows to change month), `button.searchbtn`.",
+    "Results (`/#/AvailbleRoutes`): one card per bus, button `#SelectseatTab_N` = \"View Seats\".",
+    "Seat map: `.seat-icon02.seat_available` containing `span.seat` with the label (`seat_reserved` = taken). `#ddlboardingPoint` / `#ddldroppingPoint` are autocompletes; then the `CONTINUE` button.",
+    "Passenger modal: `#Journy_0_<i>_name`, `#Journy_0_<i>_gender` (dropdown), `input[name=custMobile]`, `input[name=custEmail]`, `#Terms`, button \"Proceed To Payment\"."
+  ],
+  "limits": [
+    "No age field on the passenger form: age is collected but not entered.",
+    "One-way trips, one booking at a time. Return-date bookings aren't automated.",
+    "The final Proceed To Payment click is not exercised by the automated test, to avoid creating a payment session."
+  ],
+  "implemented": { "search": true, "seats": true, "points": true, "passenger": true, "payment": true },
+  "smoke": { "from": "Ahmedabad", "to": "Bhavnagar", "daysAhead": 4 },
+  "description": "Book a bus ticket on tannabus.in end to end (search, seats, pickup/drop, passenger details) and stop at the payment page so the user pays manually. Use when the user wants to book a Tanna Travels bus."
+}
