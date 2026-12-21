@@ -8,8 +8,15 @@
     "typecheck": "tsc --noEmit",
     "cli": "tsx src/cli.ts",
     "mcp": "tsx src/mcp-server.ts",
-    "sync-playbook": "tsx scripts/sync-playbook.ts",
-    "smoke": "tsx scripts/smoke-test.ts"
+    "sync-platforms": "tsx scripts/sync-platforms.ts",
+    "sync-playbook": "tsx scripts/sync-platforms.ts",
+    "platform:new": "tsx scripts/platform-new.ts",
+    "platform:probe": "tsx scripts/probe.ts",
+    "platform:check": "tsx scripts/platform-check.ts",
+    "verify": "npm run typecheck && tsx scripts/sync-platforms.ts --check && tsx scripts/platform-check.ts",
+    "smoke": "tsx scripts/smoke-test.ts",
+    "book:gsrtc": "tsx src/cli.ts --platform gsrtc",
+    "book:tanna": "tsx src/cli.ts --platform tanna"
   },
   "engines": {
     "node": ">=20"

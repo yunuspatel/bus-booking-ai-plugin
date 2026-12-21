@@ -3,6 +3,8 @@ export interface SearchParams {
   to: string;
   /** YYYY-MM-DD or DD-MM-YYYY */
   date: string;
+  /** Only for platforms with `features.singleLady`: one woman travelling alone (the site forces 1 seat). */
+  singleLady?: boolean;
 }
 
 export interface BusOption {

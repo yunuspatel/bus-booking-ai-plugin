@@ -1,0 +1,54 @@
+// Adapter for {{name}} ({{url}}).
+// Scaffolded by `npm run platform:new`. Fill in one stage at a time, in order, and after each stage:
+//   1. set implemented.<stage> = true in platform.json
+//   2. run `npm run smoke -- --platform {{id}} --upto <stage>`
+// Rules that never change: never type card/UPI/bank/OTP/password values, never solve a CAPTCHA, stop at the payment page.
+// Selectors, URL patterns and quirks you discover belong in NOTES.md (and platform.json "siteMap"/"notes").
+import { BaseSession, type SessionOptions } from '../../src/session.js';
+import type { BusOption, Contact, Passenger, SearchParams } from '../../src/types.js';
+// import { MONTHS, esc, parseDate, to24h, validateContact } from '../../src/util.js';
+
+export class {{Class}}Session extends BaseSession {
+  constructor(opts: SessionOptions = {}) { super('{{id}}', opts); }
+
+  // ---- 1. search -> implemented.search ------------------------------------------------------------
+  // Open this.manifest.baseUrl, dismiss any blocking popup, fill from/to/date, submit, read the results.
+  // Return [] when the site says there are no buses. Set this.stage = 'searched' when done.
+  //
+  // override async search({ from, to, date }: SearchParams): Promise<BusOption[]> {
+  //   return this.guard('search', async () => {
+  //     const page = await this.ensurePage();
+  //     await page.goto(this.manifest.baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+  //     ...
+  //     this.stage = 'searched';
+  //     return buses;
+  //   });
+  // }
+
+  // ---- 2. seats -> implemented.seats --------------------------------------------------------------
+  // this.need('searched', 'seats_selected', 'points_selected'); pick the bus by departure time (error if 0 or >1 match),
+  // select each seat (error listing the free seats if one is taken), return the site's pickup/drop point lists.
+  // Set this.stage = 'seats_selected'.
+  //
+  // override async selectBusAndSeats(departureTime: string, seats: string[]) { ... }
+
+  // ---- 3. points -> implemented.points ------------------------------------------------------------
+  // this.need('seats_selected', 'points_selected'); choose pickup + drop (unique substring match, else error listing matches),
+  // continue to the passenger form. Set this.stage = 'points_selected'.
+  //
+  // override async setPointsAndContinue(pickup: string, drop: string) { ... }
+
+  // ---- 4. passenger -> implemented.passenger ------------------------------------------------------
+  // this.need('points_selected', 'passenger_filled'); one row per seat, mobile, email, Terms ONLY if agreeToTerms.
+  // Do NOT proceed to payment. Set this.stage = 'passenger_filled'.
+  //
+  // override async fillPassengerDetails(passengers: Passenger[], contact: Contact, agreeToTerms: boolean) { ... }
+
+  // ---- 5. payment -> implemented.payment ----------------------------------------------------------
+  // this.need('passenger_filled'); refuse headless; require Terms ticked; click "Proceed To Payment"; bringToFront().
+  // Set this.stage = 'at_payment' and STOP. Never touch the payment gateway page.
+  //
+  // override async proceedToPayment() { ... }
+}
+
+export const createSession = (opts?: SessionOptions) => new {{Class}}Session(opts);

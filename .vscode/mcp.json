@@ -1,5 +1,24 @@
 {
   "servers": {
-    "tanna-bus-booking": { "type": "stdio", "command": "npx", "args": ["tsx", "src/mcp-server.ts"] }
+    "gsrtc-bus-booking": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "tsx",
+        "src/mcp-server.ts",
+        "--platform",
+        "gsrtc"
+      ]
+    },
+    "tanna-bus-booking": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "tsx",
+        "src/mcp-server.ts",
+        "--platform",
+        "tanna"
+      ]
+    }
   }
 }

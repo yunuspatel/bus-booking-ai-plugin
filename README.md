@@ -1,6 +1,6 @@
 # bus-booking-ai-plugin
 
-An AI-tool-agnostic assistant that books a bus on [tannabus.in](https://tannabus.in/#/) for you
+An AI-tool-agnostic assistant that books a bus on a supported platform (see the table below) for you
 and **stops at the payment page**, so *you* enter payment details and pay manually.
 
 ```
@@ -8,63 +8,96 @@ search -> View Seats (time you give) -> select seat(s) -> ask pickup/drop -> Con
        -> ask passenger details -> fill + tick Terms -> confirm -> Proceed To Payment -> YOU pay
 ```
 
-## How it is built (three layers, any AI tool can use them)
+## Platforms
+
+<!-- platforms:start -->
+| Platform | Site | Status | Automated steps | No-AI command |
+|---|---|---|---|---|
+| **GSRTC** (`gsrtc`) | gsrtc.in | stable | search, seats, points, passenger, payment | `npm run book:gsrtc` |
+| **Tanna Travels** (`tanna`) | tannabus.in | stable | search, seats, points, passenger, payment | `npm run book:tanna` |
+
+**GSRTC limits**
+- Station-level places: the user must name a specific station.
+- Male/Female only; up to 6 seats per booking (site rules); advance booking tab only (MP/MLA, Divyang, AWT, Statue of Unity, Electric are out of scope).
+- BOOK places a real seat hold (about 15 minutes) and shows the exact total only then. The smoke test never clicks it; the hand-off was verified once by hand through the adapter.
+- Berth-layout sleepers (UB/LB): selecting seats works, but BOOK failed twice with GSRTC's error page, so they cannot be booked yet. Cause unknown. Ladies-reserved seats were not present on any bus sampled (unverified).
+
+**Tanna Travels limits**
+- No age field on the passenger form: age is collected but not entered.
+- One-way trips, one booking at a time. Return-date bookings aren't automated.
+- The final Proceed To Payment click is not exercised by the automated test, to avoid creating a payment session.
+<!-- platforms:end -->
+
+## How it is built
 
 | Layer | Where | Used by |
 |---|---|---|
-| **Playbook**: the instructions, written once | `playbook/bus-booking.md` | every tool, via generated adapters |
-| **MCP server**: 7 `tanna_*` tools over one visible Chrome window | `src/mcp-server.ts` | Claude, Copilot, Codex, Cursor, Gemini CLI, any MCP client |
-| **CLI**: same engine, no AI needed | `src/cli.ts` | you, in a terminal |
+| **Playbook core**: the platform-neutral flow and hard rules, written once | `playbook/core.md` | every generated file |
+| **Platform**: manifest (data) + adapter (Playwright) + notes | `platforms/<id>/{platform.json,adapter.ts,NOTES.md}` | generators, CLI, MCP |
+| **Engine**: base session, manifest schema, generic CLI and MCP server | `src/` | all platforms |
+| **Generated adapters** for each AI tool | skills, Copilot, `AGENTS.md`, Custom GPT, MCP config | Claude, Copilot, Codex, Cursor, Gemini CLI, ChatGPT |
 
-All three share `src/booker.ts` (the Playwright flow). The flow is a state machine, so steps can't run out of order,
-and `tanna_proceed_to_payment` needs `userConfirmed: true`.
+The flow is a state machine, so steps can't run out of order, and `<id>_proceed_to_payment` needs `userConfirmed: true`.
+Nothing about a platform is hard-coded in the CLI, the MCP server or the generators: they read `platform.json` and call the adapter contract (`src/session.ts`).
 
 ## Setup
 
 ```bash
 npm install          # needs Node 20+ and Google Chrome (falls back to bundled Chromium)
-npm run typecheck
+npm run verify       # typecheck + generated files up to date + every platform consistent
 ```
 
 ## Use it
 
+### No AI at all (CLI)
+```bash
+npm run book:tanna -- --from Ahmedabad --to Bhavnagar --date 2026-12-21 --time "4:30 PM" --seat 19
+npm run book:gsrtc -- --from "Ahmedabad Gita Mandir" --to "Rajkot Busport" --date 2026-12-24   # draft: stops after search
+npm run cli -- --list          # platforms and which steps are automated
+```
+It prompts for anything missing, asks for a final yes, clicks Proceed To Payment (on platforms that reach it) and keeps the window open for you.
+Optional defaults: copy `profile.example.json` to `profile.json` (git-ignored).
+
 ### Claude (Claude Code / Desktop)
-Open this folder. `.mcp.json` registers the server and `.claude/skills/bus-booking/SKILL.md` is the skill. Then say:
-> Book Ahmedabad to Bhavnagar on 2026-12-21, 4:30 PM bus, seat 19.
+Open this folder. `.mcp.json` registers one MCP server per platform; `.claude/skills/bus-booking` picks the platform and
+`.claude/skills/bus-booking-<id>` is the per-platform skill. Say: *Book Ahmedabad to Bhavnagar on 2026-12-21, 4:30 PM bus, seat 19 on Tanna.*
 
 ### GitHub Copilot (VS Code, agent mode)
-`.vscode/mcp.json` registers the server; `.github/copilot-instructions.md` holds the playbook.
-Run the `/book-bus` prompt (`.github/prompts/book-bus.prompt.md`) in agent mode.
+`.vscode/mcp.json` registers the servers; `.github/copilot-instructions.md` holds the playbook.
+Run `/book-bus` (asks which platform) or `/book-bus-<id>` in agent mode.
 
 ### Codex CLI / Cursor / Gemini CLI / others
-They read `AGENTS.md`. Register the server with your tool's MCP config: command `npx`, args `["tsx","src/mcp-server.ts"]`
-(working directory = this repo). Codex example (`~/.codex/config.toml`):
-```toml
-[mcp_servers.tanna-bus-booking]
-command = "npx"
-args = ["tsx", "src/mcp-server.ts"]
-cwd = "/absolute/path/to/bus-booking-ai-plugin"
-```
+They read `AGENTS.md`. Register the MCP servers with your tool's config. For Codex, paste `dist-instructions/codex-config.toml`
+into `~/.codex/config.toml` and set `cwd` to this repo's absolute path.
 
 ### ChatGPT (chat UI)
-The ChatGPT chat UI can't launch a local stdio MCP server or a local Chrome window. Options:
-use **Codex CLI** (above) with your ChatGPT account, or use the CLI below yourself.
-`dist-instructions/custom-gpt-instructions.md` is the playbook for a Custom GPT (it can guide you but can't drive your browser).
+The ChatGPT chat UI can't launch a local stdio MCP server or a local Chrome window. Use **Codex CLI** with your ChatGPT account, or the CLI above.
+`dist-instructions/custom-gpt-<id>.md` is the playbook for a Custom GPT per platform (it can guide you but can't drive your browser).
 
-### No AI at all
+## Add a new platform
+
+In Claude Code, run the **`onboard-platform`** skill: *"Onboard https://example.com/ as platform `example`"*.
+It scaffolds, probes the live site read-only, implements the adapter stage by stage with you, and regenerates everything.
+The deterministic parts are plain commands you can also run yourself:
+
 ```bash
-npm run cli -- --from Ahmedabad --to Bhavnagar --date 2026-12-21 --time "4:30 PM" --seat 19
+npm run platform:new -- --id <id> --name "<Name>" --url <https://site/> [--granularity station]   # scaffold
+npm run platform:probe -- --url <https://site/>            # read-only: overlays, forms, widgets, CAPTCHA/login markers
+npm run smoke -- --platform <id> --upto search             # live test of the stages built so far (never clicks payment)
+npm run sync-platforms                                     # skills, Copilot, AGENTS.md/Codex, GPT, MCP configs, book:<id>, README table
+npm run verify                                             # CI-able consistency check
 ```
-It prompts for pickup/drop, passenger details, mobile, email and Terms, asks for a final yes, clicks Proceed To Payment and
-keeps the window open for you. Optional defaults: copy `profile.example.json` to `profile.json` (git-ignored).
+
+A platform is `draft` until all five stages (search, seats, points, passenger, payment) are automated; draft platforms are still
+published to every tool, with an honest "stops after X" banner. A freshly scaffolded platform with nothing automated is not published.
 
 ## Editing the instructions
-Edit **only** `playbook/bus-booking.md`, then run `npm run sync-playbook` to regenerate `SKILL.md`, `AGENTS.md`,
-the Copilot files and the Custom GPT text.
+- Platform facts: edit `platforms/<id>/platform.json`. Shared flow and rules: edit `playbook/core.md`.
+- Then run `npm run sync-platforms`. Never edit files with a GENERATED banner by hand; `npm run verify` fails if they drift.
 
 ## Testing
-`npm run smoke` drives the MCP server against the live site with dummy data, headless, up to the filled form.
-It never calls the payment tool. Failure screenshots go to `artifacts/` (git-ignored).
+`npm run smoke -- --platform <id>` drives that platform's MCP server against the live site with dummy data, headless, up to the filled form,
+and sanity-checks the parsed results. It never calls the payment tool. Failure screenshots go to `artifacts/` (git-ignored).
 
 ## Safety model
 - Never types payment credentials and never touches the gateway page.
@@ -73,7 +106,6 @@ It never calls the payment tool. Failure screenshots go to `artifacts/` (git-ign
 - Errors (no bus at that time, seat taken, ambiguous pickup point) stop the flow and ask, never auto-substitute.
 
 ## Known limits
-- The site has **no age field** (the third passenger box is the read-only seat number), so age is collected but not entered.
-- Selectors target the site's current markup (`#FromCity`, `#SelectseatTab_N`, `.seat-icon02`, `#Journy_0_0_name`, ...). If the site changes, `src/booker.ts` is the only file to fix; the generic-browser fallback in the playbook may need the same update.
-- The final "Proceed To Payment" click has not been exercised against the live site by the automated test, to avoid creating a payment session.
-- One-way trips, one booking at a time. Return-date bookings aren't automated.
+- Per-platform limits are listed in the platforms table above (generated from each `platform.json`).
+- Selectors target each site's current markup. If a site changes, fix that platform's `adapter.ts` and `siteMap`, then run `npm run sync-platforms`.
+- One-way trips, one booking at a time.

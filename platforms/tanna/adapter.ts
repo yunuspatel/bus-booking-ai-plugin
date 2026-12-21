@@ -1,73 +1,23 @@
-import { chromium, type Browser, type Page } from 'playwright';
-import type { BusOption, Contact, Passenger, SearchParams, Stage } from './types.js';
-import { MONTHS, esc, parseDate, to24h, validateContact } from './util.js';
+import { BaseSession, chooseBus, type SessionOptions } from '../../src/session.js';
+import type { BusOption, Contact, Passenger, SearchParams } from '../../src/types.js';
+import { MONTHS, esc, parseDate, to24h, validateContact } from '../../src/util.js';
 
-const HOME = 'https://tannabus.in/#/';
-const log = (...a: unknown[]) => console.error('[booker]', ...a); // stderr only: stdout belongs to MCP
-
-export interface BookerOptions {
-  /** Payment needs a visible window. Headless is only for tests of the earlier steps. */
-  headless?: boolean;
-}
-
-/**
- * One stateful booking flow in one visible browser window.
- * Every step validates the stage it needs, and the flow ALWAYS stops at the payment page.
- * This class never types card/UPI/bank details.
- */
-export class BookingSession {
-  private browser?: Browser;
-  private page?: Page;
-  private stage: Stage = 'idle';
+/** Selectors and quirks for tannabus.in are documented in platforms/tanna/NOTES.md and platform.json. */
+export class TannaSession extends BaseSession {
   private busIndex?: number;
   private seats: string[] = [];
   private passengerCount = 0;
   private lastSearch?: SearchParams;
 
-  constructor(private opts: BookerOptions = {}) {}
-
-  get currentStage(): Stage { return this.stage; }
-  get isOpen(): boolean { return !!this.browser?.isConnected(); }
-  onClose(cb: () => void) { this.browser?.on('disconnected', cb); }
-
-  private async ensurePage(): Promise<Page> {
-    if (this.page && this.isOpen) return this.page;
-    const headless = this.opts.headless ?? false;
-    try {
-      this.browser = await chromium.launch({ channel: 'chrome', headless });
-    } catch {
-      log('Google Chrome not found, falling back to bundled Chromium (run `npx playwright install chromium` if this fails)');
-      this.browser = await chromium.launch({ headless });
-    }
-    const ctx = await this.browser.newContext({ viewport: { width: 1400, height: 1000 } });
-    this.page = await ctx.newPage();
-    this.page.setDefaultTimeout(15000);
-    this.stage = 'idle';
-    return this.page;
-  }
-
-  private need(...stages: Stage[]) {
-    if (!stages.includes(this.stage)) {
-      throw new Error(`Step not allowed now (current stage: ${this.stage}; needs: ${stages.join(' or ')}). Call the earlier steps first.`);
-    }
-  }
-
-  private async guard<T>(label: string, fn: () => Promise<T>): Promise<T> {
-    try {
-      return await fn();
-    } catch (e) {
-      try { await this.page?.screenshot({ path: `artifacts/error-${label}.png` }); } catch { /* best effort */ }
-      throw new Error(`${label} failed: ${(e as Error).message.split('\n')[0]} (screenshot: artifacts/error-${label}.png)`);
-    }
-  }
+  constructor(opts: SessionOptions = {}) { super('tanna', opts); }
 
   // ---- 1. search ---------------------------------------------------------
-  async search({ from, to, date }: SearchParams): Promise<BusOption[]> {
+  override async search({ from, to, date }: SearchParams): Promise<BusOption[]> {
     return this.guard('search', async () => {
       this.lastSearch = { from, to, date };
       const target = parseDate(date);
       const page = await this.ensurePage();
-      await page.goto(HOME, { waitUntil: 'domcontentloaded', timeout: 45000 });
+      await page.goto(this.manifest.baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
       await page.locator('#FromCity').waitFor({ timeout: 30000 });
 
       for (const [id, city] of [['FromCity', from], ['ToCity', to]] as const) {
@@ -135,7 +85,7 @@ export class BookingSession {
   }
 
   // ---- 2. pick bus + seats -------------------------------------------------
-  async selectBusAndSeats(departureTime: string, seats: string[]): Promise<{ pickupPoints: string[]; dropPoints: string[]; selectedSeats: string[] }> {
+  override async selectBusAndSeats(departureTime: string, seats: string[], busChoice?: string): Promise<{ pickupPoints: string[]; dropPoints: string[]; selectedSeats: string[] }> {
     this.need('searched', 'seats_selected', 'points_selected');
     if (seats.length === 0) throw new Error('Provide at least one seat.');
     return this.guard('select-seats', async () => {
@@ -149,10 +99,7 @@ export class BookingSession {
       if (matches.length === 0) {
         throw new Error(`No bus departs at ${departureTime}. Available: ${buses.map(b => b.departureTime).join(', ') || 'none'}.`);
       }
-      if (matches.length > 1) {
-        throw new Error(`Several buses depart at ${departureTime}: ${matches.map(b => `${b.busType} (#${b.index})`).join('; ')}. Ask the user which one.`);
-      }
-      const bus = matches[0]!;
+      const bus = chooseBus(matches, departureTime, busChoice);
       await page.locator(`#SelectseatTab_${bus.index}`).click();
       await page.locator('.bookingseatchart').waitFor();
       this.busIndex = bus.index;
@@ -201,7 +148,7 @@ export class BookingSession {
   }
 
   // ---- 3. points -> Continue ----------------------------------------------
-  async setPointsAndContinue(pickup: string, drop: string): Promise<{ journeySummary: string }> {
+  override async setPointsAndContinue(pickup: string, drop: string): Promise<{ journeySummary: string }> {
     this.need('seats_selected', 'points_selected');
     return this.guard('set-points', async () => {
       const page = this.page!;
@@ -221,7 +168,7 @@ export class BookingSession {
   }
 
   // ---- 4. passenger details + T&C (does NOT proceed) ------------------------
-  async fillPassengerDetails(passengers: Passenger[], contact: Contact, agreeToTerms: boolean): Promise<{ warnings: string[]; summary: string }> {
+  override async fillPassengerDetails(passengers: Passenger[], contact: Contact, agreeToTerms: boolean): Promise<{ warnings: string[]; summary: string }> {
     this.need('points_selected', 'passenger_filled');
     if (passengers.length !== this.passengerCount) {
       throw new Error(`Form has ${this.passengerCount} passenger row(s) (one per seat) but ${passengers.length} passenger(s) were given.`);
@@ -259,7 +206,7 @@ export class BookingSession {
   }
 
   // ---- 5. proceed to payment, then hand over to the human -----------------------
-  async proceedToPayment(): Promise<{ url: string; message: string }> {
+  override async proceedToPayment(): Promise<{ url: string; message: string }> {
     this.need('passenger_filled');
     if (this.opts.headless) throw new Error('Payment needs a visible browser; start without headless.');
     return this.guard('proceed', async () => {
@@ -275,9 +222,6 @@ export class BookingSession {
       };
     });
   }
-
-  async close() {
-    await this.browser?.close().catch(() => undefined);
-    this.browser = undefined; this.page = undefined; this.stage = 'idle';
-  }
 }
+
+export const createSession = (opts?: SessionOptions) => new TannaSession(opts);
