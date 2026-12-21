@@ -47,14 +47,9 @@ The version lives in `package.json`. `npm run sync-platforms` copies it into `pl
    mcp-publisher login github
    mcp-publisher publish
    ```
-6. Create the GitHub release with the Desktop extension (or skip and let the next version's workflow do it):
-   ```bash
-   npm run build:mcpb
-   gh release create v0.1.0 build/bus-booking-mcp-0.1.0.mcpb --generate-notes
-   ```
-   Tag the commit you published: `git tag v0.1.0 <commit>` and push it first if the tag does not exist. Pushing a `v*` tag also starts
-   the release workflow, which would try to publish again and fail because the version exists; create this one release by hand
-   with `gh release create --target <commit>` so the tag is made by GitHub, or accept the failed run.
+6. Desktop extension download: **skip a manual `v0.1.0` release.** Any `v*` tag starts the release workflow, which would fail on
+   `npm publish` (the version already exists) and on creating the GitHub release. The workflow attaches the `.mcpb` for you on the next
+   version (see below). If you need the file sooner, build it locally with `npm run build:mcpb` and share `build/bus-booking-mcp-0.1.0.mcpb`.
 7. Test installs on a second machine or user account (see "Test installs").
 
 ## Every later release: tag and let CI publish
