@@ -35,7 +35,6 @@ real machine with a visible window, because **the user pays in that window**. So
 | `@anthropic-ai/mcpb` CLI | Pack the Desktop extension. |
 | `mcp-publisher` CLI | Publish to the MCP Registry. |
 | Terms-of-use review of gsrtc.in and tannabus.in | See `DISCLAIMER.md`. Do this before publishing publicly. |
-| Confirmation of copyright ownership with your employer, if the work could relate to it | You are named as copyright holder in `NOTICE`. |
 | A clean second Mac or user account, with no checkout | Test installs the way a stranger would. |
 
 ## 4. Step 1: build and npm package (everything depends on this)
