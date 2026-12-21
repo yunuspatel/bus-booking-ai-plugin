@@ -324,6 +324,11 @@ export class GsrtcSession extends BaseSession {
       const pay = page.locator('#hideconfirm1');
       for (let i = 0; i < 40; i++) {
         if (this.alerts.length) throw new Error(`GSRTC rejected the details: ${[...new Set(this.alerts)].join(' / ')} Fix the value with the user, then fill the passenger details again.`);
+        // GSRTC's own error page ("Oops! Invalid URL Detected ..."). Seen once on a BOOK made about a minute after an earlier BOOK
+        // with the same mobile/email; the cause is not confirmed, so say what we saw and do not retry on our own.
+        if (await page.getByText(/Invalid URL Detected/i).first().isVisible().catch(() => false)) {
+          throw new Error("GSRTC answered BOOK with its error page (\"Oops! Invalid URL Detected\"). This can follow an earlier BOOK for the same mobile/email whose seat hold (about 15 minutes) is still active. Do not retry on your own: tell the user, close this window, and start a fresh session later.");
+        }
         if (await pay.isVisible().catch(() => false)) break;
         await page.waitForTimeout(500);
       }
