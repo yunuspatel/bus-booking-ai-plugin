@@ -1,0 +1,27 @@
+{
+  "name": "bus-booking-ai-plugin",
+  "version": "0.1.0",
+  "description": "AI-tool-agnostic bus booking assistant for tannabus.in (Playwright + MCP). Stops at the payment page; you pay manually.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "cli": "tsx src/cli.ts",
+    "mcp": "tsx src/mcp-server.ts",
+    "sync-playbook": "tsx scripts/sync-playbook.ts",
+    "smoke": "tsx scripts/smoke-test.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "playwright": "^1.66.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

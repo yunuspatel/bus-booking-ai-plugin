@@ -1,0 +1,8 @@
+node_modules/
+dist/
+profile.json
+.env
+*.log
+.playwright-mcp/
+artifacts/
+.DS_Store

@@ -1,0 +1,5 @@
+{
+  "servers": {
+    "tanna-bus-booking": { "type": "stdio", "command": "npx", "args": ["tsx", "src/mcp-server.ts"] }
+  }
+}
