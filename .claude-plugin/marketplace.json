@@ -1,0 +1,16 @@
+{
+  "name": "bus-booking-plugins",
+  "description": "Bus booking assistant plugins (human pays).",
+  "owner": {
+    "name": "Yunus Patel"
+  },
+  "plugins": [
+    {
+      "name": "bus-booking",
+      "source": "./plugins/bus-booking",
+      "version": "0.1.0",
+      "description": "Book bus tickets on GSRTC and Tanna Travels; stops at payment so you pay yourself.",
+      "category": "productivity"
+    }
+  ]
+}

@@ -8,12 +8,12 @@ import { derive, loadAllManifests, loadManifest, TOOL_SUFFIX, type Manifest, typ
 import { pkgVersion } from './util.js';
 import type { PlatformAdapter } from './session.js';
 
-// `--platform <id>` serves one platform; `--platform all` (or BUS_PLATFORM=all) serves every usable platform from one server.
+// `--platform <id>` serves one platform; `--platform all` (the default, or BUS_PLATFORM=all) serves every usable platform from one server.
 // Tools are named <prefix>_*, so platforms do not collide. Only the stages a platform has implemented are registered.
 // stdout is the MCP protocol channel: log to stderr only.
 const { values: args } = parseArgs({ options: { platform: { type: 'string' } }, strict: false });
-const platformId = (typeof args.platform === 'string' ? args.platform : undefined) ?? process.env.BUS_PLATFORM;
-if (!platformId) { console.error('Usage: mcp-server --platform <id|all>  (or set BUS_PLATFORM)'); process.exit(2); }
+// Default is every platform, so published configs (registry, extension) need no arguments.
+const platformId = (typeof args.platform === 'string' ? args.platform : undefined) ?? process.env.BUS_PLATFORM ?? 'all';
 
 const manifests = platformId === 'all'
   ? loadAllManifests().filter(m => derive(m).usable)

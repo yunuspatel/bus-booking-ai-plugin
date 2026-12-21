@@ -1,0 +1,114 @@
+{
+  "manifest_version": "0.3",
+  "name": "bus-booking-mcp",
+  "display_name": "Bus Booking Assistant",
+  "version": "0.1.0",
+  "description": "Book bus tickets on GSRTC and Tanna Travels through a visible Chrome window. It fills the forms; you always pay yourself.",
+  "long_description": "Drives GSRTC and Tanna Travels in a visible browser: search, seats, pickup and drop, passenger details. It stops at the payment page and never enters payment details. Requires Google Chrome. Independent project, not affiliated with any operator. See DISCLAIMER.md.",
+  "author": {
+    "name": "Yunus Patel"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yunuspatel/bus-booking-ai-plugin"
+  },
+  "homepage": "https://github.com/yunuspatel/bus-booking-ai-plugin#readme",
+  "documentation": "https://github.com/yunuspatel/bus-booking-ai-plugin#readme",
+  "support": "https://github.com/yunuspatel/bus-booking-ai-plugin/issues",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "playwright",
+    "bus-booking",
+    "gsrtc",
+    "tanna-travels",
+    "ai-agent",
+    "claude",
+    "automation"
+  ],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/src/mcp-server.js",
+    "mcp_config": {
+      "command": "node",
+      "args": [
+        "${__dirname}/dist/src/mcp-server.js",
+        "--platform",
+        "all"
+      ]
+    }
+  },
+  "tools": [
+    {
+      "name": "gsrtc_search_buses",
+      "description": "GSRTC: Search buses for a route and date"
+    },
+    {
+      "name": "gsrtc_select_bus_and_seats",
+      "description": "GSRTC: Select a bus by departure time and choose seats"
+    },
+    {
+      "name": "gsrtc_set_points_and_continue",
+      "description": "GSRTC: Choose pickup and drop points and continue"
+    },
+    {
+      "name": "gsrtc_fill_passenger_details",
+      "description": "GSRTC: Fill passenger and contact details"
+    },
+    {
+      "name": "gsrtc_proceed_to_payment",
+      "description": "GSRTC: Click Proceed To Payment, then hand over to the user"
+    },
+    {
+      "name": "gsrtc_status",
+      "description": "GSRTC: Show the booking flow status"
+    },
+    {
+      "name": "gsrtc_cancel",
+      "description": "GSRTC: Abort and close the browser"
+    },
+    {
+      "name": "tanna_search_buses",
+      "description": "Tanna Travels: Search buses for a route and date"
+    },
+    {
+      "name": "tanna_select_bus_and_seats",
+      "description": "Tanna Travels: Select a bus by departure time and choose seats"
+    },
+    {
+      "name": "tanna_set_points_and_continue",
+      "description": "Tanna Travels: Choose pickup and drop points and continue"
+    },
+    {
+      "name": "tanna_fill_passenger_details",
+      "description": "Tanna Travels: Fill passenger and contact details"
+    },
+    {
+      "name": "tanna_proceed_to_payment",
+      "description": "Tanna Travels: Click Proceed To Payment, then hand over to the user"
+    },
+    {
+      "name": "tanna_status",
+      "description": "Tanna Travels: Show the booking flow status"
+    },
+    {
+      "name": "tanna_cancel",
+      "description": "Tanna Travels: Abort and close the browser"
+    }
+  ],
+  "tools_generated": false,
+  "compatibility": {
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ],
+    "runtimes": {
+      "node": ">=20"
+    }
+  },
+  "privacy_policies": [
+    "https://github.com/yunuspatel/bus-booking-ai-plugin/blob/main/DISCLAIMER.md"
+  ]
+}

@@ -9,7 +9,9 @@ const INTRO = (target: string) =>
   '**The user always enters payment details and pays themselves.** You never type card, UPI, net-banking or OTP details.';
 
 /** The platform-specific half of a playbook: facts, human steps, and how to drive the site. */
-export function platformSection(m: Manifest): string {
+export type Target = 'repo' | 'plugin';
+
+export function platformSection(m: Manifest, target: Target = 'repo'): string {
   const d = derive(m);
   const P = d.toolPrefix;
   const L: string[] = [`## Platform: ${m.name} (\`${m.id}\`)`, '', `Site: ${m.baseUrl}`];
@@ -37,28 +39,29 @@ export function platformSection(m: Manifest): string {
 
   L.push('', '### How to drive the browser (use the first option available)');
   const chain = d.stages.map(s => `\`${P}_${TOOL_SUFFIX[s]}\``).join(' -> ');
-  L.push(`1. **MCP tools \`${P}_*\`** (best; server \`${d.serverName}\` from this repo): ${chain}.` +
+  L.push(`1. **MCP tools \`${P}_*\`** (best; ${target === 'plugin' ? 'provided by this plugin' : `server \`${d.serverName}\` from this repo`}): ${chain}.` +
     (m.implemented.payment ? ` \`${P}_${TOOL_SUFFIX.payment}\` needs \`userConfirmed: true\`, only after the step-7 yes.` : ''));
   L.push(m.siteMap.length
     ? `2. **Generic browser tools** (e.g. Playwright MCP), using this site map:\n${m.siteMap.map(s => `   - ${s}`).join('\n')}`
     : `2. **Generic browser tools:** no site map is documented yet (see \`platforms/${m.id}/NOTES.md\`).`);
   const cliArgs = m.implemented.seats ? ` --time "${m.examples.time}" --seat ${m.examples.seat}` : '';
-  L.push(`3. **CLI** (no MCP, no AI): \`npm run book:${m.id} -- --from "${m.examples.from}" --to "${m.examples.to}" --date <YYYY-MM-DD>${cliArgs}\`. It prompts for the rest.`);
+  const cliCmd = target === 'plugin' ? `npx -y -p bus-booking-mcp bus-booking --platform ${m.id}` : `npm run book:${m.id} --`;
+  L.push(`3. **CLI** (no MCP, no AI): \`${cliCmd} --from "${m.examples.from}" --to "${m.examples.to}" --date <YYYY-MM-DD>${cliArgs}\`. It prompts for the rest.`);
   return L.join('\n');
 }
 
 /** Skill / prompt / GPT text for ONE platform. */
-export function platformDoc(m: Manifest): string {
+export function platformDoc(m: Manifest, target: Target = 'repo'): string {
   const d = derive(m);
   // Put the draft warning FIRST: the flow below describes all eight steps, but only some are automated here.
   const draft = m.status === 'draft'
     ? `> **DRAFT platform: automation stops after "${d.stages[d.stages.length - 1]}".** Only run the flow up to that step; then tell the user what is not automated yet (${d.missing.join(', ')}) and leave the browser window to them. Details in the platform section at the end.\n\n`
     : '';
-  return `# Bus booking on ${m.name} (${d.host}) (human pays)\n\n${INTRO(m.baseUrl)}\n\n${draft}${core()}\n\n${platformSection(m)}\n`;
+  return `# Bus booking on ${m.name} (${d.host}) (human pays)\n\n${INTRO(m.baseUrl)}\n\n${draft}${core()}\n\n${platformSection(m, target)}\n`;
 }
 
 /** Router text for tools that load ONE instructions file (Copilot, Codex/AGENTS.md, Custom GPT, the router skill). */
-export function routerDoc(ms: Manifest[]): string {
+export function routerDoc(ms: Manifest[], target: Target = 'repo'): string {
   const rows = ms.map(m => {
     const d = derive(m);
     return `| \`${m.id}\` | ${m.name} | ${d.host} | ${m.status} | ${d.stages.join(', ')} |`;
@@ -71,10 +74,12 @@ export function routerDoc(ms: Manifest[]): string {
     '## Pick the platform',
     '- Use the platform the user names, or whose site, operator or region they mention. If it is unclear, ask which one. Never pick one yourself, not even the cheaper or the faster.',
     '- A `draft` platform stops early: tell the user before starting.',
-    '- If the user wants a platform that is not listed, say so. Adding one is a maintainer task (the `onboard-platform` skill).',
+    target === 'plugin'
+      ? '- If the user wants a platform that is not listed, say so. New platforms are added by the project maintainers.'
+      : '- If the user wants a platform that is not listed, say so. Adding one is a maintainer task (the `onboard-platform` skill).',
     '- After picking, follow the flow and rules below plus **that platform\'s section only**.',
   ].join('\n');
-  return `${head}\n\n${core()}\n\n${ms.map(platformSection).join('\n\n')}\n`;
+  return `${head}\n\n${core()}\n\n${ms.map(m => platformSection(m, target)).join('\n\n')}\n`;
 }
 
 export const MAINTAINER_NOTE = [

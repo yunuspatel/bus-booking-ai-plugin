@@ -11,7 +11,7 @@ const pkg = read('package.json');
 const found: Array<[string, string]> = [['package.json', pkg.version]];
 const add = (f: string, v: unknown) => found.push([f, String(v)]);
 
-for (const f of ['.claude-plugin/plugin.json', 'manifest.json', 'server.json']) {
+for (const f of ['plugins/bus-booking/.claude-plugin/plugin.json', 'mcpb/manifest.json', 'server.json']) {
   if (!existsSync(f)) continue;
   const j = read(f);
   add(f, j.version);

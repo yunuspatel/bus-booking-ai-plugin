@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "bus-booking": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "bus-booking-mcp",
+        "--platform",
+        "all"
+      ]
+    }
+  }
+}
