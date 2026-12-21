@@ -18,7 +18,8 @@ in the browser window the software leaves open. Complete payment before the plat
 This software drives third-party websites by simulating a person using a browser. Those sites can change at any time,
 which can break the software or make it behave unexpectedly. **You are responsible for making sure your use complies
 with each platform's terms of use** and with applicable law. Platforms may rate-limit, block or restrict automated
-access. Do not use the software for bulk, repeated or speculative seat holds, resale, or any activity the platform forbids.
+access. A maintainer review of each platform's published terms is in `docs/TERMS-REVIEW.md` (it is a summary, not legal advice,
+and neither platform's terms explicitly permit or forbid automated access at the time of review). Do not use the software for bulk, repeated or speculative seat holds, resale, or any activity the platform forbids.
 Seat holds placed by the software are real and affect other travellers.
 
 ## Verify before you pay
