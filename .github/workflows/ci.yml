@@ -1,0 +1,45 @@
+# CI: runs on pull requests and on pushes to main. Does not publish anything (see release.yml for that).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 24] # package.json engines is >=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - name: Typecheck, generated files up to date, platform consistency
+        run: npm run verify
+      - name: Versions agree across package.json and every release manifest
+        run: npm run check-version
+      - run: npm run build
+      - name: Built server starts and lists tools (no browser is launched)
+        run: |
+          out=$( (printf '%s\n' \
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'; sleep 3) | timeout 20 node dist/src/mcp-server.js --platform all)
+          echo "$out" | grep -o '"name":"[a-z]*_[a-z_]*"' | sort -u
+          echo "$out" | grep -q '"name":"gsrtc_search_buses"'
+          echo "$out" | grep -q '"name":"tanna_search_buses"'
+      - name: Package contents
+        run: npm pack --dry-run
