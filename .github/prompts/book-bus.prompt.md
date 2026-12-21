@@ -58,6 +58,7 @@ Site: https://gsrtc.in/site/
 
 ### Facts
 - Place boxes autocomplete **stations/stops**, not cities (e.g. `Ahmedabad Gita Mandir`). If the user's text matches several stations, list them and ask which one. Never choose for them.
+- The site has a **Single Lady** option (one woman travelling alone; it forces 1 seat and 1 passenger). Ask the user whether this is a single-lady booking; if yes, search with `singleLady: true` (CLI: `--single-lady`) and the passenger must be Female.
 - Example seat label: `5`. Example departure time: 07:30.
 - The passenger form has an age field: enter the age the user gives.
 - **Human steps** (the user does these in the browser window; never automate them):
@@ -68,6 +69,8 @@ Site: https://gsrtc.in/site/
 - Pass ALL seats in one seat call (the adapter re-searches with the right passenger count; up to 6). Pickup/drop are dropdowns in the seat panel (no Continue step) and there is no Terms checkbox before BOOK.
 - The results show a per-seat fare only; the exact total (fee + GST - discounts) appears after BOOK, which places a seat hold (~15 minutes). Say so before asking 'Proceed to payment?'.
 - GSRTC only offers Male/Female, requires an age, rejects one passenger aged 12 or under, and rejects placeholder mobiles (repeated/sequential digits). Ask the user; never invent values.
+- **Single Lady** (checkbox on the search form): ask the user whether this is one woman travelling alone. If yes, search with `singleLady: true`: the site locks the booking to 1 seat/1 passenger and the passenger must be Female. Only the search flag was verified live; what the site does with it at BOOK (e.g. seat rules) was not observed.
+- **Sleeper services** on this route are mostly ordinary seat layouts; a true berth layout (e.g. 00:50 Ambaji -> Jamnagar) marks seats `UB`/`LB` (upper/lower berth). Seat numbers are unique per bus, so you pick by number; the seat error shows berth types. Two sleepers can leave at the same minute in the same category: ask the user by fare/seats left and pass `#index`.
 
 ### How to drive the browser (use the first option available)
 1. **MCP tools `gsrtc_*`** (best; server `gsrtc-bus-booking` from this repo): `gsrtc_search_buses` -> `gsrtc_select_bus_and_seats` -> `gsrtc_set_points_and_continue` -> `gsrtc_fill_passenger_details` -> `gsrtc_proceed_to_payment`. `gsrtc_proceed_to_payment` needs `userConfirmed: true`, only after the step-7 yes.

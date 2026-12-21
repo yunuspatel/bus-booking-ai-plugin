@@ -70,6 +70,13 @@ try {
       }
     }
   }
+  // Single Lady (platforms that have it): 1 seat only. Search with the flag, then expect a 2-seat request to be refused.
+  if (m.features.singleLady && want('seats')) {
+    const lady = await call(tool('search'), { from: m.smoke.from, to: m.smoke.to, date, singleLady: true });
+    check(!lady.isError && JSON.parse(lady.text).buses.length > 0, 'single-lady search returned no buses');
+    const b = (JSON.parse(lady.text).buses as { departureTime: string }[])[0];
+    if (b) await call(tool('seats'), { departureTime: b.departureTime, seats: ['1', '2'] }, true);
+  }
   await call(`${d.toolPrefix}_status`);
   await call(`${d.toolPrefix}_cancel`);
 } finally {

@@ -20,7 +20,7 @@ search -> View Seats (time you give) -> select seat(s) -> ask pickup/drop -> Con
 - Station-level places: the user must name a specific station.
 - Male/Female only; up to 6 seats per booking (site rules); advance booking tab only (MP/MLA, Divyang, AWT, Statue of Unity, Electric are out of scope).
 - BOOK places a real seat hold (about 15 minutes) and shows the exact total only then. The smoke test never clicks it; the hand-off was verified once by hand through the adapter.
-- Ladies seats and sleeper berths were not present on the tested bus; selecting them is unverified.
+- Single Lady is verified only up to the filled form (not through BOOK). Ladies-reserved seats were not present on any bus sampled, so selecting them is unverified.
 
 **Tanna Travels limits**
 - No age field on the passenger form: age is collected but not entered.

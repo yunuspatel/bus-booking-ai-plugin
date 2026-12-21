@@ -30,7 +30,9 @@
     "A bare city name matches many stations and the first can have no service. Main stands that work: `AHMEDABAD GITA MANDIR BUS PORT`, `RAJKOT BUSPORT`. Times are 24-hour. Results can start/end at other stops (e.g. `Airport Abd T2`, `SOMNATH`): show origin and destination.",
     "Pass ALL seats in one seat call (the adapter re-searches with the right passenger count; up to 6). Pickup/drop are dropdowns in the seat panel (no Continue step) and there is no Terms checkbox before BOOK.",
     "The results show a per-seat fare only; the exact total (fee + GST - discounts) appears after BOOK, which places a seat hold (~15 minutes). Say so before asking 'Proceed to payment?'.",
-    "GSRTC only offers Male/Female, requires an age, rejects one passenger aged 12 or under, and rejects placeholder mobiles (repeated/sequential digits). Ask the user; never invent values."
+    "GSRTC only offers Male/Female, requires an age, rejects one passenger aged 12 or under, and rejects placeholder mobiles (repeated/sequential digits). Ask the user; never invent values.",
+    "**Single Lady** (checkbox on the search form): ask the user whether this is one woman travelling alone. If yes, search with `singleLady: true`: the site locks the booking to 1 seat/1 passenger and the passenger must be Female. Only the search flag was verified live; what the site does with it at BOOK (e.g. seat rules) was not observed.",
+    "**Sleeper services** on this route are mostly ordinary seat layouts; a true berth layout (e.g. 00:50 Ambaji -> Jamnagar) marks seats `UB`/`LB` (upper/lower berth). Seat numbers are unique per bus, so you pick by number; the seat error shows berth types. Two sleepers can leave at the same minute in the same category: ask the user by fare/seats left and pass `#index`."
   ],
   "siteMap": [
     "Home (`https://gsrtc.in/site/`): click `#popup-close` first. **Advance Booking** tab: `#matchStartPlaceA` (from), `#matchEndPlaceA` (to): type 3+ chars, pick from the *visible* `ul.ui-autocomplete`. Date: readonly `#datepickerOA` (jQuery UI): click, `a.ui-datepicker-next`, then `td[data-handler=selectDay] a` with the day. Seats: set `#selectNoOfPassengersA` (1-6) BEFORE searching. Search: `#advance button.btn-search`.",
@@ -42,7 +44,7 @@
     "Station-level places: the user must name a specific station.",
     "Male/Female only; up to 6 seats per booking (site rules); advance booking tab only (MP/MLA, Divyang, AWT, Statue of Unity, Electric are out of scope).",
     "BOOK places a real seat hold (about 15 minutes) and shows the exact total only then. The smoke test never clicks it; the hand-off was verified once by hand through the adapter.",
-    "Ladies seats and sleeper berths were not present on the tested bus; selecting them is unverified."
+    "Single Lady is verified only up to the filled form (not through BOOK). Ladies-reserved seats were not present on any bus sampled, so selecting them is unverified."
   ],
   "implemented": {
     "search": true,
@@ -56,5 +58,8 @@
     "to": "Rajkot Busport",
     "daysAhead": 3
   },
-  "description": "Book a bus ticket on GSRTC (gsrtc.in, Gujarat state transport) end to end (search, seats, pickup/drop, passenger details) and stop at GSRTC's payment page so the user pays manually. Use when the user wants a GSRTC / Gujarat ST bus."
+  "description": "Book a bus ticket on GSRTC (gsrtc.in, Gujarat state transport) end to end (search, seats, pickup/drop, passenger details) and stop at GSRTC's payment page so the user pays manually. Use when the user wants a GSRTC / Gujarat ST bus.",
+  "features": {
+    "singleLady": true
+  }
 }

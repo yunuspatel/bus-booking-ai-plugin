@@ -37,9 +37,10 @@ export class GsrtcSession extends BaseSession {
     return this.runSearch(p, 1);
   }
 
-  private async runSearch({ from, to, date }: SearchParams, passengers: number): Promise<BusOption[]> {
+  private async runSearch(params: SearchParams, passengers: number): Promise<BusOption[]> {
+    const { from, to, date, singleLady } = params;
     return this.guard('search', async () => {
-      this.lastSearch = { from, to, date };
+      this.lastSearch = { from, to, date, singleLady: !!singleLady };
       this.passengerCount = passengers;
       this.busIndex = undefined;
       const target = parseDate(date);
@@ -54,6 +55,8 @@ export class GsrtcSession extends BaseSession {
       await this.pickStation(page, '#matchEndPlaceA', to, 'to');
       await this.pickDate(page, target, date);
       await page.locator('#selectNoOfPassengersA').selectOption(String(passengers));
+      // "Single Lady" (#singleLadyA): the site then locks the passenger box to 1 and sends singleLady=Y with the search.
+      if (singleLady) await page.locator('#singleLadyA').check();
 
       await Promise.all([
         page.waitForLoadState('domcontentloaded'),
@@ -164,6 +167,9 @@ export class GsrtcSession extends BaseSession {
     const badLabel = seats.find(x => !/^[A-Za-z0-9]{1,4}$/.test(x));
     if (badLabel) throw new Error(`Invalid seat label "${badLabel}". Use the label as shown on the seat map, e.g. "5".`);
     if (!this.lastSearch) throw new Error('Search first.');
+    if (this.lastSearch.singleLady && seats.length !== 1) {
+      throw new Error('A Single Lady booking is for one woman travelling alone: exactly 1 seat. Search again without singleLady for more seats.');
+    }
 
     return this.guard('select-seats', async () => {
       // Seat count is fixed at search time and an opened panel keeps old clicks: re-search for a clean page when either differs.
@@ -187,11 +193,18 @@ export class GsrtcSession extends BaseSession {
 
       const freeSeats = box.locator('a[href*="SelectSeat("]');
       const freeLabels = async () => (await freeSeats.evaluateAll(as => as.map(a => a.getAttribute('title') ?? ''))).map(t => t.trim()).filter(Boolean);
+      // Sleeper layouts caption each berth "14 UB" / "14 LB" (upper/lower). Seat numbers are unique per bus, so the number is the label.
+      const berthTypes = async (free: string[]) => {
+        const caps = await box.locator('.seatLayoutNoTxt').allInnerTexts();
+        const tags = caps.map(c => /^\s*(\w+)\s+(UB|LB)\s*$/i.exec(c)).filter((x): x is RegExpExecArray => !!x && free.includes(x[1]!)).map(x => `${x[1]}=${x[2]!.toUpperCase()}`);
+        return tags.length ? ` Berth types (UB upper, LB lower): ${tags.join(', ')}.` : '';
+      };
       for (const seat of seats) {
         const seatLink = freeSeats.and(page.locator(`[title="${seat}"]`));
         if ((await seatLink.count()) === 0) {
           const exists = (await box.locator('img[title]').evaluateAll(is => is.map(i => (i.getAttribute('title') ?? '').trim()))).includes(seat);
-          throw new Error(`Seat "${seat}" ${exists ? 'is not available' : 'does not exist on this bus'}. Free seats: ${(await freeLabels()).join(', ')}.`);
+          const free = await freeLabels();
+          throw new Error(`Seat "${seat}" ${exists ? 'is not available' : 'does not exist on this bus'}. Free seats: ${free.join(', ')}.${await berthTypes(free)}`);
         }
         await seatLink.first().click();
         await page.waitForTimeout(250); // let the page's click handler run before the next seat
@@ -259,6 +272,9 @@ export class GsrtcSession extends BaseSession {
       throw new Error(`The form has ${this.seats.length} passenger row(s) (one per seat) but ${passengers.length} passenger(s) were given.`);
     }
     validateContact(contact.mobile, contact.email);
+    if (this.lastSearch?.singleLady && (passengers.length !== 1 || passengers[0]!.gender !== 'Female')) {
+      throw new Error('A Single Lady booking is one woman travelling alone: exactly 1 passenger, gender Female. Ask the user, or search again without singleLady.');
+    }
     passengers.forEach((p, i) => {
       if (!p.name.trim()) throw new Error(`Passenger ${i + 1} needs a name.`);
       if (p.gender === 'Other') throw new Error(`GSRTC only offers Male or Female (passenger ${i + 1}). Ask the user.`);

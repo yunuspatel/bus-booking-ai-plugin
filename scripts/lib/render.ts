@@ -24,6 +24,7 @@ export function platformSection(m: Manifest): string {
   L.push(m.places.granularity === 'station'
     ? `- Place boxes autocomplete **stations/stops**, not cities (e.g. \`${m.examples.from}\`). If the user's text matches several stations, list them and ask which one. Never choose for them.`
     : `- Place boxes take **cities** (e.g. \`${m.examples.from}\` to \`${m.examples.to}\`).`);
+  if (m.features.singleLady) L.push(`- The site has a **Single Lady** option (one woman travelling alone; it forces 1 seat and 1 passenger). Ask the user whether this is a single-lady booking; if yes, search with \`singleLady: true\` (CLI: \`--single-lady\`) and the passenger must be Female.`);
   L.push(`- Example seat label: \`${m.examples.seat}\`. Example departure time: ${m.examples.time}.`);
   // Only state what has been verified: the passenger form is explored when that stage is implemented.
   if (m.implemented.passenger) L.push(m.passengerForm.hasAgeField

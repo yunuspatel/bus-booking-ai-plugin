@@ -10,7 +10,7 @@ const { values: a } = parseArgs({
     platform: { type: 'string', short: 'p' },
     from: { type: 'string' }, to: { type: 'string' }, date: { type: 'string' },
     time: { type: 'string' }, seat: { type: 'string', multiple: true }, bus: { type: 'string' },
-    list: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
+    'single-lady': { type: 'boolean' }, list: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
   },
 });
 
@@ -20,7 +20,7 @@ const describe = (m: (typeof usable)[number]) =>
 
 if (a.help || a.list) {
   if (a.help) {
-    console.log('Usage: npm run cli -- --platform <id> --from <place> --to <place> --date <YYYY-MM-DD> --time "4:30 PM" --seat 19 [--seat 20] [--bus VOLVO]');
+    console.log('Usage: npm run cli -- --platform <id> --from <place> --to <place> --date <YYYY-MM-DD> --time "4:30 PM" --seat 19 [--seat 20] [--bus VOLVO] [--single-lady]');
     console.log('       npm run book:<id> -- --from ... (same, platform preselected)\nMissing values are asked interactively. Stops at the payment page; you pay manually.\n');
   }
   console.log('Platforms:\n' + usable.map(m => '  ' + describe(m)).join('\n'));
@@ -68,12 +68,15 @@ try {
   const from = a.from ?? await ask(`From ${place}`, undefined);
   const to = a.to ?? await ask(`To ${place}`);
   const date = a.date ?? await ask('Date (YYYY-MM-DD)');
+  const singleLady = m.features.singleLady
+    ? (a['single-lady'] ?? /^y/i.test(await ask('Single lady (one woman travelling alone, 1 seat)? (y/n)', 'n')))
+    : undefined;
   const wantsSeats = m.implemented.seats;
   const time = wantsSeats ? (a.time ?? await ask(`Departure time (e.g. ${m.examples.time})`)) : '';
   const seats = wantsSeats ? (a.seat ?? (await ask(`Seat(s), comma separated (e.g. ${m.examples.seat})`)).split(',').map(x => x.trim()).filter(Boolean)) : [];
 
   console.log('\nSearching...');
-  const buses = await s.search({ from, to, date });
+  const buses = await s.search({ from, to, date, singleLady });
   if (!buses.length) throw new Error('No buses found for that search.');
   buses.forEach(b => console.log(`  ${b.departureTime} -> ${b.arrivalTime}  ${b.busType}  from Rs.${b.fromPrice ?? '?'}  ${b.seatsAvailable ?? '?'} seats`));
   if (!m.implemented.seats) { await handOff('search'); process.exit(0); }

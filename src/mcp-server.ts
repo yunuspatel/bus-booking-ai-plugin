@@ -40,6 +40,7 @@ if (m.implemented.search) server.registerTool(tool('search'), {
     from: z.string().describe(`Origin ${placeWord}, e.g. "${m.examples.from}"`),
     to: z.string().describe(`Destination ${placeWord}, e.g. "${m.examples.to}"`),
     date: z.string().describe('Travel date, YYYY-MM-DD or DD-MM-YYYY'),
+    ...(m.features.singleLady ? { singleLady: z.boolean().optional().describe('true only if the USER says this is a single-lady booking (one woman travelling alone: 1 seat, passenger must be Female)') } : {}),
   },
 }, async a => run(async () => ({ buses: await (await getSession()).search(a) })));
 

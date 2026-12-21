@@ -44,6 +44,11 @@ export const manifestSchema = z.object({
     hasAgeField: z.boolean(),
     genders: z.array(nonEmpty).min(1).default(['Male', 'Female', 'Other']),
   }),
+  /** Optional site features the playbook, CLI and MCP tools should expose. */
+  features: z.object({
+    /** The search form has a "Single Lady" option (one woman travelling alone). */
+    singleLady: z.boolean().default(false),
+  }).default({ singleLady: false }),
   /** Steps only the human can do on this site (login, OTP, CAPTCHA...). Never automated. */
   humanCheckpoints: z.array(nonEmpty).default([]),
   /** Platform quirks the agent must know. Shown in the generated playbook. */

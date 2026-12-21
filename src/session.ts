@@ -106,9 +106,12 @@ export function chooseBus(matches: BusOption[], departureTime: string, busChoice
   }
   if (pool.length === 1) return pool[0]!;
   const list = (pool.length ? pool : matches).map(b => `[#${b.index}] ${b.busType}, Rs.${b.fromPrice ?? '?'}, ${b.seatsAvailable ?? '?'} seats`).join(' | ');
+  const sameCategory = new Set(matches.map(b => b.busType.split(':')[0]?.trim())).size === 1;
   throw new Error(pool.length === 0
     ? `No bus departing at ${departureTime} matches "${choice}". Options: ${list}. Ask the user which one (category or #index).`
-    : `Several buses depart at ${departureTime}: ${list}. Ask the user which category they want (or the #index if the category repeats); never choose for them.`);
+    : sameCategory
+      ? `Several buses depart at ${departureTime} in the SAME category: ${list}. Show the user the fare and seats left of each, ask which one, and pass its #index as busChoice; never choose for them.`
+      : `Several buses depart at ${departureTime}: ${list}. Ask the user which category they want (or the #index if the category repeats); never choose for them.`);
 }
 
 /** Maps each manifest stage to the adapter method that implements it (used by the checker). */
