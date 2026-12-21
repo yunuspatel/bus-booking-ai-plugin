@@ -1,6 +1,6 @@
 {
   "name": "bus-booking-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AI-tool-agnostic bus booking assistant (GSRTC, Tanna Travels) built on Playwright + MCP. Stops at the payment page; you pay manually.",
   "license": "Apache-2.0",
   "author": "Yunus Patel",

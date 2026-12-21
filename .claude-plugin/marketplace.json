@@ -8,7 +8,7 @@
     {
       "name": "bus-booking",
       "source": "./plugins/bus-booking",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "description": "Book bus tickets on GSRTC and Tanna Travels; stops at payment so you pay yourself.",
       "category": "productivity"
     }
