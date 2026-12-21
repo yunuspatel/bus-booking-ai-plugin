@@ -97,7 +97,7 @@ published to every tool, with an honest "stops after X" banner. A freshly scaffo
 
 ## Testing
 `npm run smoke -- --platform <id>` drives that platform's MCP server against the live site with dummy data, headless, up to the filled form,
-and sanity-checks the parsed results. It never calls the payment tool. Failure screenshots go to `artifacts/` (git-ignored).
+and sanity-checks the parsed results. It never calls the payment tool. Failure screenshots go to a private temp folder (`$TMPDIR/bus-booking-artifacts`; override with `BUS_ARTIFACTS_DIR`).
 
 ## Safety model
 - Never types payment credentials and never touches the gateway page.

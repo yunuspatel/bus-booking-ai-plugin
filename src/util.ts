@@ -1,4 +1,18 @@
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { SearchParams } from './types.js';
+
+/**
+ * Where error screenshots go. They can show passenger details, so the default is a private temp folder,
+ * not the current directory (an installed package may run with an unwritable or shared cwd). Override with BUS_ARTIFACTS_DIR.
+ */
+export function artifactsDir(): string {
+  const dir = process.env.BUS_ARTIFACTS_DIR || join(tmpdir(), 'bus-booking-artifacts');
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  return dir;
+}
 
 export const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -28,4 +42,13 @@ export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', '
 export function validateContact(mobile: string, email: string) {
   if (!/^[6-9]\d{9}$/.test(mobile)) throw new Error('Mobile must be a 10-digit Indian mobile number.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Email looks invalid.');
+}
+
+/** Package version: ../package.json in development (src/), ../../package.json in the build (dist/src/). */
+export function pkgVersion(): string {
+  for (const rel of ['../package.json', '../../package.json']) {
+    const f = fileURLToPath(new URL(rel, import.meta.url));
+    if (existsSync(f)) return (JSON.parse(readFileSync(f, 'utf8')) as { version: string }).version;
+  }
+  return '0.0.0';
 }

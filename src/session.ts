@@ -1,6 +1,8 @@
+import { join } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
 import { loadManifest, type Manifest, type StageName } from './manifest.js';
 import type { BusOption, Contact, Passenger, SearchParams, Stage } from './types.js';
+import { artifactsDir } from './util.js';
 
 export const log = (...a: unknown[]) => console.error('[booker]', ...a); // stderr only: stdout belongs to MCP
 
@@ -68,9 +70,9 @@ export abstract class BaseSession implements PlatformAdapter {
     try {
       return await fn();
     } catch (e) {
-      const shot = `artifacts/error-${this.id}-${label}.png`;
-      try { await this.page?.screenshot({ path: shot }); } catch { /* best effort */ }
-      throw new Error(`${label} failed: ${(e as Error).message.split('\n')[0]} (screenshot: ${shot})`);
+      let shot: string | undefined;
+      try { shot = join(artifactsDir(), `error-${this.id}-${label}.png`); await this.page?.screenshot({ path: shot }); } catch { shot = undefined; /* best effort */ }
+      throw new Error(`${label} failed: ${(e as Error).message.split('\n')[0]}${shot ? ` (screenshot: ${shot})` : ''}`);
     }
   }
 

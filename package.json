@@ -1,5 +1,5 @@
 {
-  "name": "bus-booking-ai-plugin",
+  "name": "bus-booking-mcp",
   "version": "0.1.0",
   "description": "AI-tool-agnostic bus booking assistant (GSRTC, Tanna Travels) built on Playwright + MCP. Stops at the payment page; you pay manually.",
   "license": "Apache-2.0",
@@ -12,6 +12,7 @@
   "bugs": {
     "url": "https://github.com/yunuspatel/bus-booking-ai-plugin/issues"
   },
+  "mcpName": "io.github.yunuspatel/bus-booking-mcp",
   "keywords": [
     "mcp",
     "model-context-protocol",
@@ -23,8 +24,18 @@
     "claude",
     "automation"
   ],
-  "private": true,
   "type": "module",
+  "bin": {
+    "bus-booking-mcp": "dist/src/mcp-server.js",
+    "bus-booking": "dist/src/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "DISCLAIMER.md"
+  ],
   "scripts": {
     "typecheck": "tsc --noEmit",
     "cli": "tsx src/cli.ts",
@@ -36,6 +47,10 @@
     "platform:check": "tsx scripts/platform-check.ts",
     "verify": "npm run typecheck && tsx scripts/sync-platforms.ts --check && tsx scripts/platform-check.ts",
     "smoke": "tsx scripts/smoke-test.ts",
+    "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && tsx scripts/copy-manifests.ts",
+    "prepack": "npm run build",
+    "check-version": "tsx scripts/check-version.ts",
+    "prepublishOnly": "npm run check-version && npm run verify",
     "book:gsrtc": "tsx src/cli.ts --platform gsrtc",
     "book:tanna": "tsx src/cli.ts --platform tanna"
   },

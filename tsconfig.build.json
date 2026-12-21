@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "dist",
+    "sourceMap": false
+  },
+  "include": ["src", "platforms/*/adapter.ts"],
+  "exclude": ["platforms/_template", "scripts", "node_modules", "dist"]
+}
