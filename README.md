@@ -109,3 +109,11 @@ and sanity-checks the parsed results. It never calls the payment tool. Failure s
 - Per-platform limits are listed in the platforms table above (generated from each `platform.json`).
 - Selectors target each site's current markup. If a site changes, fix that platform's `adapter.ts` and `siteMap`, then run `npm run sync-platforms`.
 - One-way trips, one booking at a time.
+
+## Disclaimer
+Independent project, not affiliated with or endorsed by GSRTC, Tanna Travels or any other platform. It never handles payment: you pay
+yourself. You are responsible for complying with each platform's terms of use. Provided "AS IS" with no warranty.
+Read the full [DISCLAIMER](DISCLAIMER.md) before use.
+
+## License
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE).

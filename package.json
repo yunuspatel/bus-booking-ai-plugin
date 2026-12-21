@@ -1,7 +1,28 @@
 {
   "name": "bus-booking-ai-plugin",
   "version": "0.1.0",
-  "description": "AI-tool-agnostic bus booking assistant for tannabus.in (Playwright + MCP). Stops at the payment page; you pay manually.",
+  "description": "AI-tool-agnostic bus booking assistant (GSRTC, Tanna Travels) built on Playwright + MCP. Stops at the payment page; you pay manually.",
+  "license": "Apache-2.0",
+  "author": "Yunus Patel",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yunuspatel/bus-booking-ai-plugin.git"
+  },
+  "homepage": "https://github.com/yunuspatel/bus-booking-ai-plugin#readme",
+  "bugs": {
+    "url": "https://github.com/yunuspatel/bus-booking-ai-plugin/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "playwright",
+    "bus-booking",
+    "gsrtc",
+    "tanna-travels",
+    "ai-agent",
+    "claude",
+    "automation"
+  ],
   "private": true,
   "type": "module",
   "scripts": {
