@@ -1,0 +1,54 @@
+# Release workflow: pushing a tag like v0.1.1 publishes the package to npm and attaches the Desktop extension to a GitHub release.
+#
+# No npm token is stored. npm "Trusted Publishing" lets this workflow prove its identity to npm through GitHub OIDC.
+# One-time setup, on npmjs.com (package bus-booking-mcp -> Settings -> Trusted Publisher -> GitHub Actions):
+#   user/org: yunuspatel   repository: bus-booking-ai-plugin   workflow filename: release.yml   environment: (blank)
+# The package must already exist on npm, so publish the first version by hand (see docs/PUBLISHING.md).
+# Trusted Publishing needs a recent npm (11.5.1 or later) and Node, hence the Node 24 + npm update below.
+#
+# MCP Registry listing (server.json) is published by hand after this succeeds: `mcp-publisher publish`.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # attach the .mcpb to the GitHub release
+  id-token: write # npm Trusted Publishing and provenance
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout cannot fetch from this repository: it uses Git's SHA-256 object format and the action starts a SHA-1 repo.
+      # So check out by hand. Pull requests test the PR head commit (not the merge commit).
+      - name: Check out (SHA-256 repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$REF_SHA"
+          git checkout --detach FETCH_HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - run: npm install -g npm@latest
+      - run: npm ci
+      - name: Tag must match package version (and every release manifest)
+        run: npx tsx scripts/check-version.ts "$GITHUB_REF_NAME"
+      - run: npm run verify
+      - run: npm run build
+      - name: Publish to npm (Trusted Publishing, with provenance)
+        run: npm publish --access public --provenance
+      - name: Build the Claude Desktop extension
+        run: npm run build:mcpb
+      - name: Create GitHub release with the .mcpb
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/*.mcpb --title "$GITHUB_REF_NAME" --generate-notes

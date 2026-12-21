@@ -6,3 +6,4 @@ profile.json
 .playwright-mcp/
 artifacts/
 .DS_Store
+build/

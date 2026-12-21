@@ -1,0 +1,26 @@
+{
+  "name": "bus-booking",
+  "version": "0.1.0",
+  "description": "Book bus tickets on GSRTC and Tanna Travels with an AI assistant. It fills the forms; you always pay yourself.",
+  "author": {
+    "name": "Yunus Patel"
+  },
+  "homepage": "https://github.com/yunuspatel/bus-booking-ai-plugin#readme",
+  "repository": "https://github.com/yunuspatel/bus-booking-ai-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "playwright",
+    "bus-booking",
+    "gsrtc",
+    "tanna-travels",
+    "ai-agent",
+    "claude",
+    "automation"
+  ],
+  "skills": [
+    "./skills/"
+  ],
+  "mcpServers": "./.mcp.json"
+}

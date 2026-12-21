@@ -40,6 +40,20 @@ search -> View Seats (time you give) -> select seat(s) -> ask pickup/drop -> Con
 The flow is a state machine, so steps can't run out of order, and `<id>_proceed_to_payment` needs `userConfirmed: true`.
 Nothing about a platform is hard-coded in the CLI, the MCP server or the generators: they read `platform.json` and call the adapter contract (`src/session.ts`).
 
+## Install (once a release is published)
+
+Needs a desktop with Google Chrome and Node 20+. You pay in the browser window the tool opens.
+
+| Where | How |
+|---|---|
+| Claude Code plugin | `/plugin marketplace add yunuspatel/bus-booking-ai-plugin`, then `/plugin install bus-booking@bus-booking-plugins` (or in one step on Claude Code 2.1.275+: `/plugin install bus-booking --marketplace yunuspatel/bus-booking-ai-plugin`) |
+| Claude Desktop | Download `bus-booking-mcp-<version>.mcpb` from the GitHub release and open it |
+| Any MCP client | Run `npx -y bus-booking-mcp` (stdio; all platforms) |
+| No AI | `npx -y -p bus-booking-mcp bus-booking --platform tanna` |
+| MCP Registry | `io.github.yunuspatel/bus-booking-mcp` |
+
+The sections below are for working in a checkout of this repo.
+
 ## Setup
 
 ```bash
@@ -97,7 +111,7 @@ published to every tool, with an honest "stops after X" banner. A freshly scaffo
 
 ## Testing
 `npm run smoke -- --platform <id>` drives that platform's MCP server against the live site with dummy data, headless, up to the filled form,
-and sanity-checks the parsed results. It never calls the payment tool. Failure screenshots go to `artifacts/` (git-ignored).
+and sanity-checks the parsed results. It never calls the payment tool. Failure screenshots go to a private temp folder (`$TMPDIR/bus-booking-artifacts`; override with `BUS_ARTIFACTS_DIR`).
 
 ## Safety model
 - Never types payment credentials and never touches the gateway page.

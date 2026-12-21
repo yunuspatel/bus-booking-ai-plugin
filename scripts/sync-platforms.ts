@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { parseArgs } from 'node:util';
-import { derive, loadAllManifests } from '../src/manifest.js';
+import { derive, loadAllManifests, TOOL_SUFFIX, type StageName } from '../src/manifest.js';
 import { MAINTAINER_NOTE, platformDoc, routerDoc } from './lib/render.js';
 
 const { values: flags } = parseArgs({ options: { check: { type: 'boolean' }, prune: { type: 'boolean' } } });
@@ -54,6 +54,77 @@ for (const k of Object.keys(pkg.scripts)) if (k.startsWith('book:')) delete pkg.
 for (const m of usable) pkg.scripts[`book:${m.id}`] = `tsx src/cli.ts --platform ${m.id}`;
 out.set('package.json', json(pkg));
 
+// ---- distribution manifests: Claude Code plugin + marketplace, Desktop extension (.mcpb), MCP Registry ----------
+// One source of truth for the version and metadata: package.json. Bump it, re-run this script, and every manifest follows.
+// `npm run check-version` (prepublishOnly, release workflow) double-checks them.
+if (usable.length) {
+  const meta = JSON.parse(readFileSync('package.json', 'utf8')) as {
+    name: string; version: string; description: string; license: string; author: string; keywords: string[];
+    mcpName: string; homepage: string; repository: { url: string }; bugs: { url: string };
+  };
+  const repoUrl = meta.repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
+  const names = usable.map(m => m.name).join(' and ');
+  const pluginName = 'bus-booking';
+  const pluginDir = `plugins/${pluginName}`;
+
+  // Claude Code plugin: skills (plugin wording) + an MCP config that runs the published package.
+  const pluginSrc = 'platforms/*/platform.json + playbook/core.md';
+  const routerDesc = `Book a bus ticket end to end on a supported platform (${usable.map(m => m.name).join(', ')}) and stop at the payment page so the user pays manually. Use when the user wants to book a bus: it picks the platform, then follows that platform's section.`;
+  out.set(`${pluginDir}/skills/bus-booking/SKILL.md`, `${fm({ name: 'bus-booking', description: routerDesc })}${banner(pluginSrc)}\n${routerDoc(usable, 'plugin')}`);
+  for (const m of usable) {
+    const d = derive(m);
+    out.set(`${pluginDir}/skills/${d.skillName}/SKILL.md`, `${fm({ name: d.skillName, description: d.description })}${banner(`platforms/${m.id}/platform.json + playbook/core.md`)}\n${platformDoc(m, 'plugin')}`);
+  }
+  out.set(`${pluginDir}/.mcp.json`, json({ mcpServers: { 'bus-booking': { command: 'npx', args: ['-y', meta.name, '--platform', 'all'] } } }));
+  out.set(`${pluginDir}/.claude-plugin/plugin.json`, json({
+    name: pluginName, version: meta.version,
+    description: `Book bus tickets on ${names} with an AI assistant. It fills the forms; you always pay yourself.`,
+    author: { name: meta.author }, homepage: meta.homepage, repository: repoUrl, license: meta.license,
+    keywords: meta.keywords, skills: ['./skills/'], mcpServers: './.mcp.json',
+  }));
+  out.set('.claude-plugin/marketplace.json', json({
+    name: 'bus-booking-plugins',
+    description: 'Bus booking assistant plugins (human pays).',
+    owner: { name: meta.author },
+    plugins: [{ name: pluginName, source: `./${pluginDir}`, version: meta.version, description: `Book bus tickets on ${names}; stops at payment so you pay yourself.`, category: 'productivity' }],
+  }));
+
+  // Claude Desktop extension (.mcpb): built by `npm run build:mcpb`.
+  const toolDesc: Record<string, string> = {
+    search: 'Search buses for a route and date', seats: 'Select a bus by departure time and choose seats',
+    points: 'Choose pickup and drop points and continue', passenger: 'Fill passenger and contact details',
+    payment: 'Click Proceed To Payment, then hand over to the user', status: 'Show the booking flow status', cancel: 'Abort and close the browser',
+  };
+  const tools = usable.flatMap(m => {
+    const d = derive(m);
+    return [
+      ...d.stages.map(st => ({ name: `${d.toolPrefix}_${TOOL_SUFFIX[st as StageName]}`, description: `${m.name}: ${toolDesc[st]}` })),
+      { name: `${d.toolPrefix}_status`, description: `${m.name}: ${toolDesc.status}` },
+      { name: `${d.toolPrefix}_cancel`, description: `${m.name}: ${toolDesc.cancel}` },
+    ];
+  });
+  out.set('mcpb/manifest.json', json({
+    manifest_version: '0.3', name: meta.name, display_name: 'Bus Booking Assistant', version: meta.version,
+    description: `Book bus tickets on ${names} through a visible Chrome window. It fills the forms; you always pay yourself.`,
+    long_description: `Drives ${names} in a visible browser: search, seats, pickup and drop, passenger details. It stops at the payment page and never enters payment details. Requires Google Chrome. Independent project, not affiliated with any operator. See DISCLAIMER.md.`,
+    author: { name: meta.author }, repository: { type: 'git', url: repoUrl }, homepage: meta.homepage,
+    documentation: `${repoUrl}#readme`, support: meta.bugs.url, license: meta.license, keywords: meta.keywords,
+    server: { type: 'node', entry_point: 'dist/src/mcp-server.js', mcp_config: { command: 'node', args: ['${__dirname}/dist/src/mcp-server.js', '--platform', 'all'] } },
+    tools, tools_generated: false,
+    compatibility: { platforms: ['darwin', 'win32', 'linux'], runtimes: { node: '>=20' } },
+    privacy_policies: [`${repoUrl}/blob/main/DISCLAIMER.md`],
+  }));
+
+  // MCP Registry listing (publish with `mcp-publisher publish` after the npm package is live).
+  const regDesc = `Book ${names} bus tickets via a visible browser; you always pay yourself.`;
+  if (regDesc.length > 100) throw new Error(`server.json description is ${regDesc.length} chars; the registry allows 100. Shorten it in scripts/sync-platforms.ts.`);
+  out.set('server.json', json({
+    $schema: 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json',
+    name: meta.mcpName, description: regDesc, repository: { url: repoUrl, source: 'github' }, version: meta.version,
+    packages: [{ registryType: 'npm', registryBaseUrl: 'https://registry.npmjs.org', identifier: meta.name, version: meta.version, runtimeHint: 'npx', transport: { type: 'stdio' } }],
+  }));
+}
+
 // ---- README: platform table between markers --------------------------------------
 const readme = readFileSync('README.md', 'utf8');
 const START = '<!-- platforms:start -->', END = '<!-- platforms:end -->';
@@ -77,6 +148,7 @@ const scan = (dir: string, match: (f: string) => boolean) => {
   }
 };
 scan('.claude/skills', f => /^bus-booking-[a-z0-9]+$/.test(f));
+scan('plugins/bus-booking/skills', f => /^bus-booking-[a-z0-9]+$/.test(f));
 scan('.github/prompts', f => /^book-bus-[a-z0-9]+\.prompt\.md$/.test(f));
 scan('dist-instructions', f => /^custom-gpt-[a-z0-9-]+\.md$/.test(f)); // incl. the old all-in-one file, which outgrew the GPT limit
 
