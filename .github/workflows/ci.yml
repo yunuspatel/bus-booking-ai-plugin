@@ -21,7 +21,18 @@ jobs:
       matrix:
         node: [20, 24] # package.json engines is >=20
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch from this repository: it uses Git's SHA-256 object format and the action starts a SHA-1 repo.
+      # So check out by hand. Pull requests test the PR head commit (not the merge commit).
+      - name: Check out (SHA-256 repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          git init --object-format=sha256 .
+          git remote add origin "https://github.com/${{ github.repository }}"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          git -c "http.extraheader=AUTHORIZATION: basic $auth" fetch --no-tags --depth=1 origin "$REF_SHA"
+          git checkout --detach FETCH_HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
