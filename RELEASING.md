@@ -177,5 +177,4 @@ platform and update `DISCLAIMER.md` and `docs/TERMS-REVIEW.md`.
 - [x] Manual voice check on real Chrome, both platforms (done by the maintainer, 2026-12-22).
 - [x] SHA-256 repository format: accepted by the maintainer (2026-12-22). Contributors need a recent Git; see `CONTRIBUTING.md`.
 - [ ] Release the GSRTC seat-retry fix as a patch (merge the PR, bump, tag), then re-run the smoke test on the released version.
-- [ ] Decide whether to write to the operators (GSRTC, Tanna) before announcing.
 - [ ] Install tests on a second machine (Copilot, plugin and `.mcpb`) with the new version, and publish the MCP Registry listing (step 6).
