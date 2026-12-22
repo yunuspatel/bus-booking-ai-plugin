@@ -176,5 +176,5 @@ platform and update `DISCLAIMER.md` and `docs/TERMS-REVIEW.md`.
 - [x] Live smoke test, both platforms (2026-12-22; GSRTC passed after the seat-retry fix, which ships in the next patch).
 - [x] Manual voice check on real Chrome, both platforms (done by the maintainer, 2026-12-22).
 - [x] SHA-256 repository format: accepted by the maintainer (2026-12-22). Contributors need a recent Git; see `CONTRIBUTING.md`.
-- [ ] Release the GSRTC seat-retry fix as a patch (merge the PR, bump, tag), then re-run the smoke test on the released version.
+- [x] Release the GSRTC seat-retry fix as a patch (released as v1.0.3; smoke test passed on both platforms from the tag, 2026-12-22).
 - [ ] Install tests on a second machine (Copilot, plugin and `.mcpb`) with the new version, and publish the MCP Registry listing (step 6).
