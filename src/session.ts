@@ -21,6 +21,8 @@ export interface PlatformAdapter {
   readonly assistant: Assistant;
   /** Opens the visible browser at the site's home page and brings it to the front. Safe to call repeatedly. */
   openBrowser(): Promise<void>;
+  /** Call once the booking is handed to the user: from then on the automation must not touch anything in the window (see BaseSession). */
+  releaseToUser(): void;
   onClose(cb: () => void): void;
   search(p: SearchParams): Promise<BusOption[]>;
   /** `busChoice` disambiguates several buses at the same time: a category ("VOLVO") or "#<index>" from the error's option list. */
@@ -90,6 +92,18 @@ export abstract class BaseSession implements PlatformAdapter {
     if (!headless) await maximizeWindow(ctx, this.page);
     this.stage = 'idle';
     return this.page;
+  }
+
+  /**
+   * Hand the window to the human. Playwright answers every JavaScript alert/confirm/prompt by itself: it dismisses them when nothing is
+   * listening, and the GSRTC adapter dismisses them on purpose while filling the form. A dismissed confirm() is "Cancel", so the user's own
+   * click on "Pay" would silently do nothing. A listener that does nothing keeps such a dialog open for the user to answer.
+   */
+  releaseToUser(): void {
+    const page = this.page;
+    if (!page || page.isClosed()) return;
+    page.removeAllListeners('dialog');
+    page.on('dialog', () => { /* the user answers; never auto-dismiss */ });
   }
 
   /** Diagnostics for "the window went away" reports. Hosts only (never full URLs, which can carry booking data). stderr only. */

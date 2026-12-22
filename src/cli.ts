@@ -118,6 +118,7 @@ try {
   if (!/^y/i.test(await ask('Proceed to payment? (y/n)', 'n'))) throw new Error('Cancelled by user.');
 
   const res = await s.proceedToPayment();
+  s.releaseToUser();
   console.log(`\n${res.message}\nClose the browser window when you are done.`);
   rl.close();
   await new Promise<void>(resolve => s.onClose(resolve)); // keep the browser alive for manual payment

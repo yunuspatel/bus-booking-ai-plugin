@@ -114,6 +114,7 @@ function registerPlatform(m: Manifest) {
     // Once questions went through the browser, the user's tap on "Proceed to payment" there is what authorises this (checked here, not by the AI).
     s.assistant.requirePaymentConfirmation(`${P}_ask_user`);
     const res = await working('Going to the payment page…', x => x.proceedToPayment());
+    s.releaseToUser(); // from here on every dialog on the payment page is the user's to answer
     await s.assistant.handover();
     return res;
   }));

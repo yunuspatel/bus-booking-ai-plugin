@@ -7,6 +7,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { Assistant } from '../src/assistant/bridge.js';
+import { BaseSession } from '../src/session.js';
 
 let server: Server;
 let browser: Browser | undefined;
@@ -347,4 +348,21 @@ test('handover shows a final message and then removes the overlay', { skip: skip
   await a.disable();
   await page.waitForFunction(() => !document.getElementById('__bus_assistant'));
   await ctx.close();
+});
+
+test('after the hand-over to payment a dialog stays open for the user instead of being dismissed', { skip: skipIfNoBrowser() }, async () => {
+  // A confirm() that gets dismissed is "Cancel": the user's own click on Pay would silently do nothing.
+  class Probe extends BaseSession { constructor() { super('tanna', { headless: true }); } async page_() { return this.ensurePage(); } }
+  const s = new Probe();
+  try {
+    const page = await s.page_();
+    await page.goto(`http://127.0.0.1:${port}/`);
+    const trigger = () => page.evaluate(() => { const w = window as unknown as { __r?: unknown }; w.__r = 'pending'; setTimeout(() => { w.__r = confirm('Proceed?'); }, 0); });
+    const read = () => Promise.race([page.evaluate(() => (window as unknown as { __r?: unknown }).__r), new Promise(r => setTimeout(() => r('BLOCKED'), 1200))]);
+    await trigger();
+    assert.equal(await read(), false, 'during the booking, with nobody listening, dialogs are dismissed (known Playwright behaviour)');
+    s.releaseToUser();
+    await trigger();
+    assert.equal(await read(), 'BLOCKED', 'after release the dialog must stay open so the person can answer it');
+  } finally { await s.close(); }
 });

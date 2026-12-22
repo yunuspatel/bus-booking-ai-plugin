@@ -137,6 +137,7 @@ and sanity-checks the parsed results. It never calls the payment tool. Failure s
 
 ## Safety model
 - Never types payment credentials and never touches the gateway page.
+- At the hand-over the automation stops answering the site's pop-ups (JavaScript alerts/confirms), so the user's own click on Pay behaves exactly as in a normal browser.
 - Proceed To Payment requires an explicit user confirmation and ticked Terms. In voice mode that confirmation is a tap on the browser's green button, enforced by the server (a spoken "yes" or the AI's say-so is not enough).
 - Passenger details are asked each time; nothing personal is stored in the repo (`profile.json` is git-ignored).
 - Errors (no bus at that time, seat taken, ambiguous pickup point) stop the flow and ask, never auto-substitute.
