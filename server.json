@@ -6,13 +6,13 @@
     "url": "https://github.com/yunuspatel/bus-booking-ai-plugin",
     "source": "github"
   },
-  "version": "0.1.1",
+  "version": "1.0.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "bus-booking-mcp",
-      "version": "0.1.1",
+      "version": "1.0.1",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
