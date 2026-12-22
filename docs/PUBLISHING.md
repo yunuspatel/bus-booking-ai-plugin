@@ -3,10 +3,10 @@
 How to ship this project as an npm package, a Claude Code plugin, a Claude Desktop extension and an MCP Registry
 listing, and how to extend it to phones and voice assistants later.
 
-> **Status: Steps 1-4 are implemented in the repo and tested locally; nothing is published yet.** The plugin and marketplace
-> pass `claude plugin validate`; the `.mcpb` builds, validates and runs from its unpacked folder; the tarball runs from a clean folder.
-> Not yet done by anyone: the first `npm publish`, npm Trusted Publisher setup, the MCP Registry publish, and installs on a second machine
-> (plugin via marketplace, `.mcpb` in Claude Desktop). Formats were checked against the official docs on 2026-12-21; re-check when tools update.
+> **Status (2026-12-22): published.** npm `bus-booking-mcp` is live (1.0.2, via Trusted Publishing), the GitHub release carries the `.mcpb`, and the
+> plugin installs from this repo. The MCP Registry entry is updated by hand with `mcp-publisher publish` after each npm release (see RELEASING.md).
+> Still open: installs on a second machine (plugin, `.mcpb`, Copilot) and the terms review items in `docs/TERMS-REVIEW.md`.
+> The sections below are the original design plan, kept for background. Formats were checked against the official docs on 2026-12-21; re-check when tools update.
 
 ## 1. Architecture constraint
 
@@ -83,9 +83,9 @@ Then run a search. Skills are invoked as `/bus-booking:bus-booking`.
 
 ## 6. Step 3: Claude Desktop extension (`.mcpb`) (built)
 
-- `mcpb/manifest.json` (generated, manifest_version 0.3): node server, entry `dist/src/mcp-server.js`, all platforms, 14-tool list, Node >=20.
+- `mcpb/manifest.json` (generated, manifest_version 0.3): node server, entry `dist/src/mcp-server.js`, all platforms, 22-tool list (11 per platform), Node >=20.
 - `npm run build:mcpb` builds `dist/`, stages it with production `node_modules` (no Chromium: it uses the user's Google Chrome), validates and
-  packs `build/bus-booking-mcp-<version>.mcpb` (about 8 MB). The server in the unpacked bundle answered `tools/list` with all 14 tools.
+  packs `build/bus-booking-mcp-<version>.mcpb` (about 8 MB). The server in the unpacked bundle answered `tools/list` with all tools.
 - To do: install it by double-click in Claude Desktop on the clean Mac and run a search. The release workflow attaches the file to the GitHub release.
   Submitting to Anthropic's extension directory is optional.
 - `privacy_policies` points at `DISCLAIMER.md`; replace it with a proper privacy page if the directory submission asks for one.

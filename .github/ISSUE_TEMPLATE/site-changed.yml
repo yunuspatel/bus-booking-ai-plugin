@@ -1,0 +1,41 @@
+name: A bus site changed / platform broke
+description: GSRTC or Tanna stopped working at some step (search, seats, points, passenger form, payment hand-off).
+labels: ["site-changed"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks. **Do not paste real names, mobile numbers, emails, booking ids or payment details.** Never pay as part of a test.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options: [GSRTC, Tanna Travels, Other]
+    validations: { required: true }
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Where does it fail?
+      options: [Search, Seat selection, Pickup/drop points, Passenger form, Proceed to payment, Other]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the error text the tool returned. Route and date are fine; passenger details are not.
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`npm view bus-booking-mcp version`, or the plugin/extension version"
+    validations: { required: true }
+  - type: input
+    id: env
+    attributes:
+      label: OS, Chrome version, AI tool (e.g. macOS 15, Chrome 140, VS Code Copilot)
+  - type: textarea
+    id: smoke
+    attributes:
+      label: Output of `npm run smoke -- --platform <id>` (optional, from a checkout)
+      render: shell

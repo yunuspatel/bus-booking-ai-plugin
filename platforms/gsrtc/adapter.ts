@@ -45,6 +45,10 @@ export class GsrtcSession extends BaseSession {
       this.busIndex = undefined;
       const target = parseDate(date);
       const page = await this.ensurePage();
+      // A second search in the same browser session (e.g. after a seat was taken and the user picks another) must start clean: with the
+      // previous search's cookies the results page's script fails and the seat button then does nothing (seen 2026-12-22).
+      await page.context().clearCookies();
+      await page.evaluate(() => { try { sessionStorage.clear(); localStorage.clear(); } catch { /* not on the site yet */ } }).catch(() => undefined);
       await page.goto(this.manifest.baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
       await page.locator('#matchStartPlaceA').waitFor({ timeout: 30000 });
       // A welcome popup (#popup-overlay) intercepts every click until it is closed.

@@ -1,0 +1,20 @@
+name: Bug or question
+description: Something else is wrong, or you need help installing or using it.
+body:
+  - type: markdown
+    attributes:
+      value: "**Do not paste real names, mobile numbers, emails, booking ids or payment details.**"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: input
+    id: how
+    attributes:
+      label: How you run it (Claude Code plugin, Desktop .mcpb, VS Code Copilot, npx, CLI)
+    validations: { required: true }
+  - type: input
+    id: env
+    attributes:
+      label: Version, OS, Chrome version, AI tool and model

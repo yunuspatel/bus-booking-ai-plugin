@@ -61,6 +61,22 @@
       "description": "GSRTC: Click Proceed To Payment, then hand over to the user"
     },
     {
+      "name": "gsrtc_ask_user",
+      "description": "GSRTC: Ask a question in the booking browser (shown and read aloud)"
+    },
+    {
+      "name": "gsrtc_ask_form",
+      "description": "GSRTC: Ask several fields at once in the booking browser"
+    },
+    {
+      "name": "gsrtc_await_answer",
+      "description": "GSRTC: Keep waiting for an answer that is still pending"
+    },
+    {
+      "name": "gsrtc_notify",
+      "description": "GSRTC: Tell the user something in the booking browser"
+    },
+    {
       "name": "gsrtc_status",
       "description": "GSRTC: Show the booking flow status"
     },
@@ -87,6 +103,22 @@
     {
       "name": "tanna_proceed_to_payment",
       "description": "Tanna Travels: Click Proceed To Payment, then hand over to the user"
+    },
+    {
+      "name": "tanna_ask_user",
+      "description": "Tanna Travels: Ask a question in the booking browser (shown and read aloud)"
+    },
+    {
+      "name": "tanna_ask_form",
+      "description": "Tanna Travels: Ask several fields at once in the booking browser"
+    },
+    {
+      "name": "tanna_await_answer",
+      "description": "Tanna Travels: Keep waiting for an answer that is still pending"
+    },
+    {
+      "name": "tanna_notify",
+      "description": "Tanna Travels: Tell the user something in the booking browser"
     },
     {
       "name": "tanna_status",

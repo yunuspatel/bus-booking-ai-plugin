@@ -94,13 +94,15 @@ if (usable.length) {
     search: 'Search buses for a route and date', seats: 'Select a bus by departure time and choose seats',
     points: 'Choose pickup and drop points and continue', passenger: 'Fill passenger and contact details',
     payment: 'Click Proceed To Payment, then hand over to the user', status: 'Show the booking flow status', cancel: 'Abort and close the browser',
+    ask_user: 'Ask a question in the booking browser (shown and read aloud)', ask_form: 'Ask several fields at once in the booking browser',
+    await_answer: 'Keep waiting for an answer that is still pending', notify: 'Tell the user something in the booking browser',
   };
   const tools = usable.flatMap(m => {
     const d = derive(m);
     return [
       ...d.stages.map(st => ({ name: `${d.toolPrefix}_${TOOL_SUFFIX[st as StageName]}`, description: `${m.name}: ${toolDesc[st]}` })),
-      { name: `${d.toolPrefix}_status`, description: `${m.name}: ${toolDesc.status}` },
-      { name: `${d.toolPrefix}_cancel`, description: `${m.name}: ${toolDesc.cancel}` },
+      ...(['ask_user', 'ask_form', 'await_answer', 'notify', 'status', 'cancel'] as const)
+        .map(t => ({ name: `${d.toolPrefix}_${t}`, description: `${m.name}: ${toolDesc[t]}` })),
     ];
   });
   out.set('mcpb/manifest.json', json({
