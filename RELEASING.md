@@ -17,7 +17,8 @@ git add -A && git commit -m "Release X.Y.Z" && git push -u origin release/X.Y.Z
 git checkout main && git pull
 git grep -n '"version"' package.json        # must show X.Y.Z
 git tag vX.Y.Z && git push origin vX.Y.Z
-# 4. Watch Actions -> "Release". Then check npm, and update the MCP Registry by hand.
+# 4. Watch Actions -> "Release". Then check npm, and update the MCP Registry by hand:
+#    mcp-publisher validate && mcp-publisher wait-for-npm && mcp-publisher login github && mcp-publisher publish
 ```
 
 **The order matters: merge the bump, then tag.** A tag whose commit has an older version fails the tag check (nothing is published).
@@ -29,7 +30,7 @@ git tag vX.Y.Z && git push origin vX.Y.Z
 | npm package | `bus-booking-mcp` | The release workflow, on a pushed `v*` tag |
 | GitHub release | `vX.Y.Z` with `bus-booking-mcp-X.Y.Z.mcpb` (Claude Desktop extension) | The release workflow |
 | Claude Code plugin | `bus-booking@bus-booking-plugins` | Nothing to publish: installs from this repo; its MCP server runs the npm package |
-| MCP Registry | `io.github.yunuspatel/bus-booking-mcp` | By hand: `mcp-publisher publish`, after npm has the version |
+| MCP Registry | `io.github.yunuspatel/bus-booking-mcp` | By hand: `mcp-publisher validate`, `login github`, `publish` (step 6), after npm has the version |
 
 One version number drives all of it. It lives in `package.json`; `npm run sync-platforms` copies it into
 `plugins/bus-booking/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `mcpb/manifest.json` and `server.json`.
@@ -89,14 +90,36 @@ Open the repo's **Actions** tab, workflow **Release**, the run named after your 
 
 ### 6. Update the MCP Registry (manual)
 
-Once npm shows the new version (the registry checks the npm package):
+The registry checks that the npm package exists, so do this after the Release workflow has published. `server.json` is already bumped by `npm run sync-platforms`.
+Install the CLI once: `brew install mcp-publisher` (or download it from the registry's GitHub releases). `mcp-publisher --help` lists the commands.
 
 ```bash
-mcp-publisher login github      # device-code login in the browser; skip if still logged in
-mcp-publisher publish           # reads server.json, which sync-platforms already bumped
+git checkout main && git pull                       # publish from the tagged commit, so server.json matches the release
+mcp-publisher validate                              # checks server.json against the current schema; fix anything it reports
+mcp-publisher wait-for-npm --timeout 10m            # waits until npm serves the exact version in server.json
+mcp-publisher login github                          # device-code login in the browser; skip if still logged in
+mcp-publisher publish                               # publishes ./server.json
 ```
 
-Verify: `curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=bus-booking"`. The login token is in `~/.config/mcp-publisher/token.json`: never commit or paste it.
+Useful extras:
+
+```bash
+mcp-publisher publish --skip-existing               # re-run safely: succeeds if this exact version is already live
+mcp-publisher publish --retry-timeout 10m           # npm slow to show the version: keep retrying (default 4m, 0 = no retry)
+mcp-publisher logout                                # clear the saved login (shared machine)
+# Mark a bad version (the registry never reuses a version number; publish a fixed patch as well):
+mcp-publisher status --status deprecated --message "Use 1.0.3 or later" io.github.yunuspatel/bus-booking-mcp 1.0.2
+mcp-publisher status --status active io.github.yunuspatel/bus-booking-mcp 1.0.2     # restore it
+```
+
+Verify that the registry shows the new version (the output must contain `"version":"X.Y.Z"` and `"isLatest":true`):
+
+```bash
+curl -s "https://registry.modelcontextprotocol.io/v0.1/servers?search=bus-booking" | grep -o '"version":"[^"]*"' | sort -u
+```
+
+The login token is in `~/.config/mcp-publisher/token.json`: never commit or paste it. Registry fields come from `server.json`: its `description` is limited to 100 characters
+(the generator checks), and its `name` must equal `mcpName` in `package.json`.
 
 ## One-time setup (already done; for reference or a new package)
 
@@ -150,6 +173,9 @@ platform and update `DISCLAIMER.md` and `docs/TERMS-REVIEW.md`.
 ## Before the first announcement (still open)
 
 - [x] Read the GSRTC Google Drive PDFs and agent terms (done 2026-12-22, see `docs/TERMS-REVIEW.md`).
+- [x] Live smoke test, both platforms (2026-12-22; GSRTC passed after the seat-retry fix, which ships in the next patch).
+- [x] Manual voice check on real Chrome, both platforms (done by the maintainer, 2026-12-22).
+- [x] SHA-256 repository format: accepted by the maintainer (2026-12-22). Contributors need a recent Git; see `CONTRIBUTING.md`.
+- [ ] Release the GSRTC seat-retry fix as a patch (merge the PR, bump, tag), then re-run the smoke test on the released version.
 - [ ] Decide whether to write to the operators (GSRTC, Tanna) before announcing.
-- [ ] Confirm you are happy with the SHA-256 repository format (some tools assume SHA-1).
-- [ ] Install tests on a second machine (plugin and `.mcpb`), and publish the MCP Registry listing.
+- [ ] Install tests on a second machine (Copilot, plugin and `.mcpb`) with the new version, and publish the MCP Registry listing (step 6).
