@@ -149,6 +149,7 @@ platform and update `DISCLAIMER.md` and `docs/TERMS-REVIEW.md`.
 
 ## Before the first announcement (still open)
 
-- [ ] Finish the open items in `docs/TERMS-REVIEW.md` (GSRTC Google Drive PDFs and agent terms) and decide whether to write to the operators.
+- [x] Read the GSRTC Google Drive PDFs and agent terms (done 2026-12-22, see `docs/TERMS-REVIEW.md`).
+- [ ] Decide whether to write to the operators (GSRTC, Tanna) before announcing.
 - [ ] Confirm you are happy with the SHA-256 repository format (some tools assume SHA-1).
 - [ ] Install tests on a second machine (plugin and `.mcpb`), and publish the MCP Registry listing.

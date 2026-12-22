@@ -60,12 +60,14 @@ try {
     const free = /Free seats: ([^.]*)\./.exec(probe.text)?.[1]?.split(',')[0]?.trim();
     check(!!free, 'seat error must list free seats as "Free seats: a, b, c."');
     if (free) {
-      const sel = JSON.parse((await call(tool('seats'), { departureTime: bus.departureTime, seats: [free] })).text) as { pickupPoints: string[]; dropPoints: string[] };
-      if (want('points')) {
+      const picked = await call(tool('seats'), { departureTime: bus.departureTime, seats: [free] });
+      const sel = (picked.isError ? { pickupPoints: [], dropPoints: [] } : JSON.parse(picked.text)) as { pickupPoints: string[]; dropPoints: string[] };
+      if (picked.isError) { /* already reported as FAIL above; stop here instead of crashing on the error text */ }
+      else if (want('points')) {
         const clean = (t: string) => t.replace(/^(?:[\d-]+\w*\s+)?\d{1,2}:\d{2}\s?[AP]M\s*/i, '').trim().slice(0, 12);
         await call(tool('points'), { pickup: clean(sel.pickupPoints[0]!), drop: clean(sel.dropPoints[0]!) });
       }
-      if (want('passenger')) {
+      if (!picked.isError && want('passenger')) {
         await call(tool('passenger'), { passengers: [{ name: 'Test Passenger', gender: 'Female', age: 30 }], mobile: '9999999999', email: 'test@example.com', agreeToTerms: true });
       }
     }
