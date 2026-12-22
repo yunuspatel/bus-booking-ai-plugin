@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "bus-booking-mcp",
   "display_name": "Bus Booking Assistant",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Book bus tickets on GSRTC and Tanna Travels through a visible Chrome window. It fills the forms; you always pay yourself.",
   "long_description": "Drives GSRTC and Tanna Travels in a visible browser: search, seats, pickup and drop, passenger details. It stops at the payment page and never enters payment details. Requires Google Chrome. Independent project, not affiliated with any operator. See DISCLAIMER.md.",
   "author": {
