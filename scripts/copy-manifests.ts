@@ -14,3 +14,11 @@ for (const d of readdirSync(src, { withFileTypes: true })) {
   n++;
 }
 console.log(`copied ${n} platform manifest(s) to dist/platforms/`);
+
+// The browser assistant's page scripts are plain .js read at runtime (bridge.ts), so tsc does not emit them.
+const clientSrc = new URL('../src/assistant/client/', import.meta.url);
+const clientOut = new URL('../dist/src/assistant/client/', import.meta.url);
+mkdirSync(clientOut, { recursive: true });
+let c = 0;
+for (const f of readdirSync(clientSrc)) if (f.endsWith('.js')) { cpSync(new URL(f, clientSrc), new URL(f, clientOut)); c++; }
+console.log(`copied ${c} assistant client script(s) to dist/src/assistant/client/`);

@@ -1,8 +1,10 @@
 import { join } from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { loadManifest, type Manifest, type StageName } from './manifest.js';
 import type { BusOption, Contact, Passenger, SearchParams, Stage } from './types.js';
 import { artifactsDir } from './util.js';
+import { Assistant } from './assistant/bridge.js';
+import { bringToFront, maximizeWindow } from './assistant/focus.js';
 
 export const log = (...a: unknown[]) => console.error('[booker]', ...a); // stderr only: stdout belongs to MCP
 
@@ -15,6 +17,10 @@ export interface SessionOptions {
 export interface PlatformAdapter {
   readonly currentStage: Stage;
   readonly isOpen: boolean;
+  /** Asks the user questions inside the browser window (read aloud; answered by voice, typing or tapping). */
+  readonly assistant: Assistant;
+  /** Opens the visible browser at the site's home page and brings it to the front. Safe to call repeatedly. */
+  openBrowser(): Promise<void>;
   onClose(cb: () => void): void;
   search(p: SearchParams): Promise<BusOption[]>;
   /** `busChoice` disambiguates several buses at the same time: a category ("VOLVO") or "#<index>" from the error's option list. */
@@ -34,39 +40,85 @@ export abstract class BaseSession implements PlatformAdapter {
   protected browser?: Browser;
   protected page?: Page;
   protected stage: Stage = 'idle';
+  /** Bumped by every stage call, so a payment confirmation can be tied to the exact booking state it was given for. */
+  protected mutation = 0;
   readonly manifest: Manifest;
+  readonly assistant: Assistant;
 
   constructor(readonly id: string, protected opts: SessionOptions = {}) {
     this.manifest = loadManifest(id);
+    this.assistant = new Assistant({
+      allowedHost: new URL(this.manifest.baseUrl).hostname,
+      getMutation: () => this.mutation,
+      openShadow: process.env.BUS_ASSISTANT_TEST === '1',
+    });
   }
 
   get currentStage(): Stage { return this.stage; }
-  get isOpen(): boolean { return !!this.browser?.isConnected(); }
-  onClose(cb: () => void) { this.browser?.on('disconnected', cb); }
+  /** True only while the booking WINDOW exists: on macOS, closing the last window leaves the Chrome process running. */
+  get isOpen(): boolean { return !!this.browser?.isConnected() && !!this.page && !this.page.isClosed(); }
+  onClose(cb: () => void) {
+    let fired = false;
+    const once = () => { if (!fired) { fired = true; cb(); } };
+    this.browser?.on('disconnected', once);
+    this.page?.on('close', once);
+  }
 
   protected async ensurePage(): Promise<Page> {
     if (this.page && this.isOpen) return this.page;
+    if (this.browser) { await this.browser.close().catch(() => undefined); this.browser = undefined; this.page = undefined; } // window was closed: start clean, never leak a faceless Chrome
     const headless = this.opts.headless ?? false;
+    // A visible window must fit the user's screen (a fixed 1400x1000 viewport overflowed laptop screens and cut off the assistant panel),
+    // so headed Chrome gets a normal window and the page simply follows its size. Headless keeps a fixed viewport (BUS_VIEWPORT=WxH overrides it for tests).
+    const args = headless ? [] : ['--window-size=1280,800', '--window-position=40,30'];
     try {
-      this.browser = await chromium.launch({ channel: 'chrome', headless });
+      this.browser = await chromium.launch({ channel: 'chrome', headless, args });
     } catch {
       log('Google Chrome not found, falling back to bundled Chromium (run `npx playwright install chromium` if this fails)');
-      this.browser = await chromium.launch({ headless });
+      this.browser = await chromium.launch({ headless, args });
     }
-    const ctx = await this.browser.newContext({ viewport: { width: 1400, height: 1000 } });
+    const vp = /^(\d{3,4})x(\d{3,4})$/.exec(process.env.BUS_VIEWPORT ?? '');
+    const viewport = headless ? { width: vp ? Number(vp[1]) : 1400, height: vp ? Number(vp[2]) : 1000 } : null;
+    const ctx = await this.browser.newContext({ viewport });
+    // Microphone only for the booking site itself (push-to-talk answers); never for any other origin.
+    await ctx.grantPermissions(['microphone'], { origin: new URL(this.manifest.baseUrl).origin }).catch(() => undefined);
+    await this.assistant.attach(ctx); // before the first page exists, so every page gets the overlay
     this.page = await ctx.newPage();
+    this.assistant.bindPage(this.page);
     this.page.setDefaultTimeout(15000);
+    this.watchWindow(ctx, this.page);
+    if (!headless) await maximizeWindow(ctx, this.page);
     this.stage = 'idle';
     return this.page;
   }
 
+  /** Diagnostics for "the window went away" reports. Hosts only (never full URLs, which can carry booking data). stderr only. */
+  private watchWindow(ctx: BrowserContext, page: Page) {
+    const host = (u: string) => { try { return new URL(u).host || u.slice(0, 20); } catch { return u.slice(0, 20); } };
+    page.on('close', () => log(`booking window closed (stage: ${this.stage})`));
+    page.on('crash', () => log(`booking page crashed (stage: ${this.stage})`));
+    page.on('framenavigated', f => { if (f === page.mainFrame()) log(`navigated to ${host(f.url())} (stage: ${this.stage})`); });
+    ctx.on('page', p => { if (p !== page) log(`the site opened another window: ${host(p.url())} (stage: ${this.stage})`); });
+  }
+
+  async openBrowser(): Promise<void> {
+    const page = await this.ensurePage();
+    if (page.url() === 'about:blank') await page.goto(this.manifest.baseUrl, { waitUntil: 'domcontentloaded', timeout: 45000 });
+    await bringToFront(page);
+  }
+
   protected need(...stages: Stage[]) {
+    if (this.page?.isClosed() && this.stage !== 'idle') {
+      this.stage = 'idle';
+      throw new Error('The booking window was closed, so this booking was lost (the browser may still be running without a window). Nothing was paid. Tell the user, and start again from the search.');
+    }
     if (!stages.includes(this.stage)) {
       throw new Error(`Step not allowed now (current stage: ${this.stage}; needs: ${stages.join(' or ')}). Call the earlier steps first.`);
     }
   }
 
   protected async guard<T>(label: string, fn: () => Promise<T>): Promise<T> {
+    this.mutation++;
     try {
       return await fn();
     } catch (e) {
@@ -90,6 +142,7 @@ export abstract class BaseSession implements PlatformAdapter {
   async proceedToPayment(): Promise<{ url: string; message: string }> { return this.notAutomated('payment'); }
 
   async close() {
+    this.assistant.reset();
     await this.browser?.close().catch(() => undefined);
     this.browser = undefined; this.page = undefined; this.stage = 'idle';
   }

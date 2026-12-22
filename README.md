@@ -88,6 +88,25 @@ into `~/.codex/config.toml` and set `cwd` to this repo's absolute path.
 The ChatGPT chat UI can't launch a local stdio MCP server or a local Chrome window. Use **Codex CLI** with your ChatGPT account, or the CLI above.
 `dist-instructions/custom-gpt-<id>.md` is the playbook for a Custom GPT per platform (it can guide you but can't drive your browser).
 
+## Voice mode (questions in the browser)
+When you book through an AI tool, the booking browser opens **in front** and every question is **shown and read aloud there**.
+You answer by **voice** (tap the mic and speak), by **typing**, or by **tapping** an option; the answer goes straight back to the AI tool, so you
+never need to look at the chat. Passenger details are one on-screen form with a mic on each field. English, Hindi and Gujarati (language picker on the panel).
+
+- **Needs** Google Chrome (the bundled Chromium has no speech service: typing still works). The first time you tap the mic, Chrome may ask for microphone access for the booking site.
+- **Privacy:** speech recognition is Chrome's built-in service, which sends the audio to Google. The mic only listens while you hold a question open and have tapped it. This app records and stores nothing. The panel and the mic exist **only on the booking site**, never on a payment gateway.
+- **Payment is still yours.** The final summary has a green **Proceed to payment** button: only a real tap on it lets the AI go on (saying "yes" just highlights it), and the server enforces that. The button is locked for its first 2 seconds so a stray click can't confirm it. Then you pay in that window.
+- The window opens maximised. Typing works in every field even when the site's own pop-up tries to keep keyboard focus; the voice stops as soon as you start answering. Form fields are optional unless the AI marks them required (age is optional on sites without an age field).
+- **Read-aloud voices** come from your computer. If it has none for Hindi or Gujarati the question is still shown as text (a note says so); recognition does not need them.
+- Settings: `BUS_NO_FOCUS=1` stops the window from jumping to the front; `BUS_ASK_WAIT_SECONDS` (default 50) is how long one tool call waits before it reports "still waiting".
+- If your AI tool asks permission for each tool call, that prompt appears in the **chat window** and pulls you back to it. Allow the booking tools once, but **not** the payment tool, e.g. Claude Code `.claude/settings.local.json`:
+  ```json
+  { "permissions": { "allow": ["mcp__gsrtc-bus-booking__gsrtc_search_buses", "mcp__gsrtc-bus-booking__gsrtc_select_bus_and_seats",
+      "mcp__gsrtc-bus-booking__gsrtc_set_points_and_continue", "mcp__gsrtc-bus-booking__gsrtc_fill_passenger_details",
+      "mcp__gsrtc-bus-booking__gsrtc_ask_user", "mcp__gsrtc-bus-booking__gsrtc_ask_form", "mcp__gsrtc-bus-booking__gsrtc_await_answer", "mcp__gsrtc-bus-booking__gsrtc_notify"] } }
+  ```
+  (same idea for `tanna-bus-booking`, with the `tanna_` tool names; other tools have their own allow-list setting). Leave `*_proceed_to_payment` out so it keeps asking.
+
 ## Add a new platform
 
 In Claude Code, run the **`onboard-platform`** skill: *"Onboard https://example.com/ as platform `example`"*.
@@ -110,12 +129,15 @@ published to every tool, with an honest "stops after X" banner. A freshly scaffo
 - Then run `npm run sync-platforms`. Never edit files with a GENERATED banner by hand; `npm run verify` fails if they drift.
 
 ## Testing
-`npm run smoke -- --platform <id>` drives that platform's MCP server against the live site with dummy data, headless, up to the filled form,
+- `npm test`: unit tests (speech-text normaliser: spoken digits/emails/names in English, Hindi, Gujarati; yes/no; option matching). Part of `npm run verify`.
+- `npm run test:assistant`: drives the real browser panel in headless Chrome (typed answers, long wait, reload, form validation, the payment tap gate, host allow-list). Needs Chrome or `npx playwright install chromium`.
+- **Voice cannot be automated.** Before a release, check by hand on a real Chrome: (1) a question appears, comes to the front and is read aloud; (2) the mic prompt, then speak an answer in each language; (3) a spoken phone number and email land correctly in the form; (4) "yes" on the payment summary only highlights the button; (5) both platforms, search through to the payment page (stop before paying); (6) the panel is gone on the payment page.
+- `npm run smoke -- --platform <id>` drives that platform's MCP server against the live site with dummy data, headless, up to the filled form,
 and sanity-checks the parsed results. It never calls the payment tool. Failure screenshots go to a private temp folder (`$TMPDIR/bus-booking-artifacts`; override with `BUS_ARTIFACTS_DIR`).
 
 ## Safety model
 - Never types payment credentials and never touches the gateway page.
-- Proceed To Payment requires an explicit user confirmation and ticked Terms.
+- Proceed To Payment requires an explicit user confirmation and ticked Terms. In voice mode that confirmation is a tap on the browser's green button, enforced by the server (a spoken "yes" or the AI's say-so is not enough).
 - Passenger details are asked each time; nothing personal is stored in the repo (`profile.json` is git-ignored).
 - Errors (no bus at that time, seat taken, ambiguous pickup point) stop the flow and ask, never auto-substitute.
 

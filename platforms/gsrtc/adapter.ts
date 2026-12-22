@@ -322,13 +322,16 @@ export class GsrtcSession extends BaseSession {
       this.alerts.length = 0;
       await this.panel().locator('a').filter({ hasText: /^\s*BOOK\s*$/ }).first().click();
       const pay = page.locator('#hideconfirm1');
-      for (let i = 0; i < 40; i++) {
+      // Poll for up to ~30 s: BOOK is answered by a page load, so the first checks usually run before the next page exists.
+      for (let i = 0; i < 60; i++) {
         if (this.alerts.length) throw new Error(`GSRTC rejected the details: ${[...new Set(this.alerts)].join(' / ')} Fix the value with the user, then fill the passenger details again.`);
         // GSRTC's own error page ("Oops! Invalid URL Detected ..."). Seen only on the berth-layout sleeper service (twice, hours apart);
         // NOT caused by an earlier seat hold (three back-to-back BOOKs for the same contact worked). Cause unknown, so don't retry.
         if (await page.getByText(/Invalid URL Detected/i).first().isVisible().catch(() => false)) {
           throw new Error("GSRTC answered BOOK with its error page (\"Oops! Invalid URL Detected\"). It has only been seen on a sleeper service with a berth (UB/LB) layout; ordinary buses and other sleepers book fine. Do not retry on your own: tell the user, close this window, and suggest another bus.");
         }
+        if (await pay.isVisible().catch(() => false)) break;
+        await page.waitForTimeout(500);
       }
       if (!(await pay.isVisible().catch(() => false))) throw new Error('The payment page did not appear after BOOK.');
       const total = ((await pay.innerText()).match(/Rs\.?\s*([\d,.]+)/i)?.[1]) ?? '?';
