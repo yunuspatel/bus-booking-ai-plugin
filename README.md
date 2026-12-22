@@ -40,7 +40,7 @@ search -> View Seats (time you give) -> select seat(s) -> ask pickup/drop -> Con
 The flow is a state machine, so steps can't run out of order, and `<id>_proceed_to_payment` needs `userConfirmed: true`.
 Nothing about a platform is hard-coded in the CLI, the MCP server or the generators: they read `platform.json` and call the adapter contract (`src/session.ts`).
 
-## Install (once a release is published)
+## Install
 
 Needs a desktop with Google Chrome and Node 20+. You pay in the browser window the tool opens.
 
@@ -48,6 +48,7 @@ Needs a desktop with Google Chrome and Node 20+. You pay in the browser window t
 |---|---|
 | Claude Code plugin | `/plugin marketplace add yunuspatel/bus-booking-ai-plugin`, then `/plugin install bus-booking@bus-booking-plugins` (or in one step on Claude Code 2.1.275+: `/plugin install bus-booking --marketplace yunuspatel/bus-booking-ai-plugin`) |
 | Claude Desktop | Download `bus-booking-mcp-<version>.mcpb` from the GitHub release and open it |
+| GitHub Copilot (VS Code, agent mode) | Add the server to your user MCP config, no checkout needed: see [GitHub Copilot](#github-copilot-vs-code-agent-mode) |
 | Any MCP client | Run `npx -y bus-booking-mcp` (stdio; all platforms) |
 | No AI | `npx -y -p bus-booking-mcp bus-booking --platform tanna` |
 | MCP Registry | `io.github.yunuspatel/bus-booking-mcp` |
@@ -66,7 +67,7 @@ npm run verify       # typecheck + generated files up to date + every platform c
 ### No AI at all (CLI)
 ```bash
 npm run book:tanna -- --from Ahmedabad --to Bhavnagar --date 2026-12-21 --time "4:30 PM" --seat 19
-npm run book:gsrtc -- --from "Ahmedabad Gita Mandir" --to "Rajkot Busport" --date 2026-12-24   # draft: stops after search
+npm run book:gsrtc -- --from "Ahmedabad Gita Mandir" --to "Rajkot Busport" --date 2026-12-24
 npm run cli -- --list          # platforms and which steps are automated
 ```
 It prompts for anything missing, asks for a final yes, clicks Proceed To Payment (on platforms that reach it) and keeps the window open for you.
@@ -77,8 +78,21 @@ Open this folder. `.mcp.json` registers one MCP server per platform; `.claude/sk
 `.claude/skills/bus-booking-<id>` is the per-platform skill. Say: *Book Ahmedabad to Bhavnagar on 2026-12-21, 4:30 PM bus, seat 19 on Tanna.*
 
 ### GitHub Copilot (VS Code, agent mode)
-`.vscode/mcp.json` registers the servers; `.github/copilot-instructions.md` holds the playbook.
+**In a checkout of this repo:** `.vscode/mcp.json` registers the servers; `.github/copilot-instructions.md` holds the playbook.
 Run `/book-bus` (asks which platform) or `/book-bus-<id>` in agent mode.
+
+**Without a checkout (any machine with VS Code, Node 20+ and Chrome):**
+1. Command Palette -> **MCP: Open User Configuration**, and add:
+   ```json
+   { "servers": { "bus-booking": { "type": "stdio", "command": "npx", "args": ["-y", "bus-booking-mcp"] } } }
+   ```
+   (On Windows, if `npx` fails to start, use `"command": "cmd", "args": ["/c", "npx", "-y", "bus-booking-mcp"]`.)
+2. **MCP: List Servers** -> start `bus-booking`. In Copilot Chat choose **Agent** mode: the `gsrtc_*` and `tanna_*` tools should be listed.
+3. The playbook is not delivered without a workspace. Copy [`.github/prompts/book-bus.prompt.md`](.github/prompts/book-bus.prompt.md) into your user prompts folder
+   (**Chat: New Prompt File** -> User) and run `/book-bus`.
+4. When Copilot asks to approve tools, allow the booking tools but never tick "always allow" for `*_proceed_to_payment`.
+
+Copilot Business/Enterprise admins can switch off MCP servers by policy. Use a capable model: small ones tend to ask in chat instead of using the `*_ask_form` tools.
 
 ### Codex CLI / Cursor / Gemini CLI / others
 They read `AGENTS.md`. Register the MCP servers with your tool's config. For Codex, paste `dist-instructions/codex-config.toml`
@@ -106,6 +120,23 @@ never need to look at the chat. Passenger details are one on-screen form with a 
       "mcp__gsrtc-bus-booking__gsrtc_ask_user", "mcp__gsrtc-bus-booking__gsrtc_ask_form", "mcp__gsrtc-bus-booking__gsrtc_await_answer", "mcp__gsrtc-bus-booking__gsrtc_notify"] } }
   ```
   (same idea for `tanna-bus-booking`, with the `tanna_` tool names; other tools have their own allow-list setting). Leave `*_proceed_to_payment` out so it keeps asking.
+
+## Responsible use
+- One booking at a time, for yourself or someone who asked you to. No bulk, repeated or speculative seat holds, no resale: holds are real and affect other travellers.
+- You are responsible for following each platform's terms of use; the maintainer's summary is in [docs/TERMS-REVIEW.md](docs/TERMS-REVIEW.md) (not legal advice, not a permission from any operator).
+- Independent project, not affiliated with GSRTC, Tanna Travels or any operator.
+
+## Privacy
+- **Payment:** never entered, stored or sent by this software; you pay in the browser window.
+- **Passenger details** (names, mobile, email) go to the AI tool you use and are covered by *its* privacy terms. This project stores none of them (`profile.json` is optional, git-ignored and local).
+- **Voice:** speech recognition is Chrome's built-in service, which sends audio to Google, and only while you have tapped the mic on an open question. Typing works instead.
+- **Bus sites:** your booking is made on the operator's own website, so it is subject to their terms and privacy policy.
+- Details: [DISCLAIMER.md](DISCLAIMER.md). Security reports: [SECURITY.md](SECURITY.md).
+
+## Support and maintenance
+Best-effort, volunteer-run. Bus sites change without notice, so a platform can break until its adapter is repaired; there is no response-time promise.
+If something stops working, open a **"A bus site changed"** issue (version, platform, where it failed, no personal data). Fixes are released as patch versions.
+See [CONTRIBUTING.md](CONTRIBUTING.md) to help.
 
 ## Add a new platform
 
