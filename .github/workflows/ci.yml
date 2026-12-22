@@ -16,6 +16,8 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    # Only run if the person who triggered the event is the repo owner
+    if: github.actor == github.repository_owner
     strategy:
       fail-fast: false
       matrix:

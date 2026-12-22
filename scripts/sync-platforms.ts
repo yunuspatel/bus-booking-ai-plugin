@@ -26,7 +26,7 @@ for (const m of usable) {
   const src = `platforms/${m.id}/platform.json + playbook/core.md`;
   out.set(`.claude/skills/${d.skillName}/SKILL.md`, `${fm({ name: d.skillName, description: d.description })}${banner(src)}\n${doc}`);
   out.set(`.github/prompts/${d.promptName}.prompt.md`, `${fm({ mode: 'agent', description: d.description })}${banner(src)}\nBook a bus on ${m.name} for me. Ask for anything missing.\n\n${doc}`);
-  out.set(`dist-instructions/custom-gpt-${m.id}.md`, doc); // pasted into a GPT builder: no banner
+  out.set(`dist-instructions/custom-gpt-${m.id}.md`, platformDoc(m, 'repo', false)); // pasted into a GPT builder: no banner, no MCP/voice text
 }
 
 // ---- all platforms in one file (tools that load a single instructions file) ----

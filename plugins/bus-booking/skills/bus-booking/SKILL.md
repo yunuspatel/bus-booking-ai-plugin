@@ -27,6 +27,18 @@ You help the user book a bus ticket on one of the supported platforms. You autom
 - Departure time they want (e.g. 4:30 PM)
 - Seat number(s) (labels exactly as on the seat map: `19`, `A`, ...)
 
+## Talking to the user (voice mode)
+The user is watching the **browser window**, not this chat. If the MCP tools `*_ask_user` / `*_ask_form` exist, use them for **every** question: the question is shown and **read aloud** in the browser, and the user answers by voice, typing or tapping. Do not ask in chat (at most one short status line there).
+- **Never ask for what the user already told you.** Ask only for what is missing. In `ask_form`, put what you already know in each field's `value` (name, age, seat...): it shows prefilled with a green tick and the user just checks it and completes the rest. Don't invent values.
+- **Start with the browser.** Collect all missing search inputs (From, To, Date, Departure time, Seat(s), Single Lady if the platform has it) with ONE `ask_form`. The browser opens and comes to the front by itself.
+- **Lists** (several buses at one time, free seats, stations, pickup, drop): `ask_user` with kind `choice`. Put what the next tool needs in each option's `value` (e.g. `#1` for `busChoice`), and fare/seats left in `detail`.
+- **Passenger details:** ONE `ask_form` with a group per seat (name, gender, age) and a "Contact" group (mobile, email, and a checkbox with id `terms` labelled with the Terms & Conditions). Fields are optional unless you set `required: true`: do that only for name, gender, mobile, email and `terms` (and age only if the platform's passenger form has an age field; if it has none, ask age as optional). The user ticking it IS the agreement: pass `agreeToTerms: true` only if `terms` came back true.
+- **Final summary:** `ask_user` with kind `confirm_payment`, the full summary as the question. The user must **tap** "Proceed to payment" in the browser; call the payment tool only if the answer is `proceed` (it refuses otherwise). On `no`, ask what to change.
+- If a result says `waiting`, call `await_answer`; never ask the same question twice.
+- Write each question in the `language` of the previous answer (default English). Keep numbers, seat labels and times as they are.
+- Tell the user about errors (seat taken, no bus at that time) with `notify`, or in the next question. Don't repeat names, mobile or email in chat.
+- If these tools are not available, ask in chat as the Flow below says.
+
 ## Flow
 1. **Search**: from, to, date. Show the list of buses (time, type, price, seats left). If the requested time isn't there, show what exists and ask.
 2. **View Seats** for the bus at the requested time and **select the given seat(s)**.
@@ -39,7 +51,7 @@ You help the user book a bus ticket on one of the supported platforms. You autom
    - The platform section says whether the site has an age field. If it has none, collect age anyway and tell the user it can't be entered.
    - Don't reuse details from earlier chats without asking.
 6. Fill the form. **Tick Terms & Conditions only after the user says they agree.**
-7. Show a final summary (route, date, times, seat(s), pickup/drop, passenger(s), mobile, email, total fare incl. GST) and ask: "Proceed to payment?" Wait for an explicit yes.
+7. Show a final summary (route, date, times, seat(s), pickup/drop, passenger(s), mobile, email, total fare incl. GST) and ask: "Proceed to payment?" Wait for an explicit yes (in voice mode: the `confirm_payment` question, answered by a tap).
 8. Click **Proceed To Payment**, then **stop**. Tell the user the browser window is theirs: pay manually and keep the window open.
 
 ## Hard rules
@@ -72,7 +84,7 @@ Site: https://gsrtc.in/site/
 - If BOOK is answered with GSRTC's error page ("Oops! Invalid URL Detected"), stop and tell the user; do not retry. So far it only happened on a sleeper with a berth (UB/LB) layout (e.g. 00:50 Ambaji -> Jamnagar, twice); ordinary buses, other sleepers, 1-3 passengers and Single Lady all book fine. Suggest another bus.
 
 ### How to drive the browser (use the first option available)
-1. **MCP tools `gsrtc_*`** (best; provided by this plugin): `gsrtc_search_buses` -> `gsrtc_select_bus_and_seats` -> `gsrtc_set_points_and_continue` -> `gsrtc_fill_passenger_details` -> `gsrtc_proceed_to_payment`. `gsrtc_proceed_to_payment` needs `userConfirmed: true`, only after the step-7 yes.
+1. **MCP tools `gsrtc_*`** (best; provided by this plugin): `gsrtc_search_buses` -> `gsrtc_select_bus_and_seats` -> `gsrtc_set_points_and_continue` -> `gsrtc_fill_passenger_details` -> `gsrtc_proceed_to_payment`. `gsrtc_proceed_to_payment` needs `userConfirmed: true`, only after the step-7 yes. Ask the user with `gsrtc_ask_user` / `gsrtc_ask_form` (shown and read aloud in the browser; see "Talking to the user"), and call `gsrtc_await_answer` if a result says "waiting". In voice mode `gsrtc_proceed_to_payment` only works after the user taps "Proceed to payment" in the browser (`gsrtc_ask_user` kind `confirm_payment`).
 2. **Generic browser tools** (e.g. Playwright MCP), using this site map:
    - Home (`https://gsrtc.in/site/`): click `#popup-close` first. **Advance Booking** tab: `#matchStartPlaceA` (from), `#matchEndPlaceA` (to): type 3+ chars, pick from the *visible* `ul.ui-autocomplete`. Date: readonly `#datepickerOA` (jQuery UI): click, `a.ui-datepicker-next`, then `td[data-handler=selectDay] a` with the day. Seats: set `#selectNoOfPassengersA` (1-6) BEFORE searching. Search: `#advance button.btn-search`.
    - Results (`/OPRSOnline/jqreq.do?hiddenAction=SearchServiceForHome`; no service -> `/site/?searchError=...`): one card per service; seat button `#selectButton<N> button` (label = seats left, `onclick=showLayOut(...)` has time/type/origin/destination); fare in `.WebRupee`.
@@ -92,7 +104,7 @@ Site: https://tannabus.in/#/
 - The third passenger box on the site is the read-only seat number, not an age.
 
 ### How to drive the browser (use the first option available)
-1. **MCP tools `tanna_*`** (best; provided by this plugin): `tanna_search_buses` -> `tanna_select_bus_and_seats` -> `tanna_set_points_and_continue` -> `tanna_fill_passenger_details` -> `tanna_proceed_to_payment`. `tanna_proceed_to_payment` needs `userConfirmed: true`, only after the step-7 yes.
+1. **MCP tools `tanna_*`** (best; provided by this plugin): `tanna_search_buses` -> `tanna_select_bus_and_seats` -> `tanna_set_points_and_continue` -> `tanna_fill_passenger_details` -> `tanna_proceed_to_payment`. `tanna_proceed_to_payment` needs `userConfirmed: true`, only after the step-7 yes. Ask the user with `tanna_ask_user` / `tanna_ask_form` (shown and read aloud in the browser; see "Talking to the user"), and call `tanna_await_answer` if a result says "waiting". In voice mode `tanna_proceed_to_payment` only works after the user taps "Proceed to payment" in the browser (`tanna_ask_user` kind `confirm_payment`).
 2. **Generic browser tools** (e.g. Playwright MCP), using this site map:
    - Home: `#FromCity`, `#ToCity` (type, then pick the dropdown option), `#txtFromDate` (readonly: click it and click the day in the calendar; use the arrows to change month), `button.searchbtn`.
    - Results (`/#/AvailbleRoutes`): one card per bus, button `#SelectseatTab_N` = "View Seats".

@@ -20,6 +20,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Only run if the person who triggered the event is the repo owner
+    if: github.actor == github.repository_owner
     steps:
       # actions/checkout cannot fetch from this repository: it uses Git's SHA-256 object format and the action starts a SHA-1 repo.
       # So check out by hand. Pull requests test the PR head commit (not the merge commit).

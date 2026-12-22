@@ -1,6 +1,6 @@
 {
   "name": "bus-booking",
-  "version": "0.1.1",
+  "version": "1.0.1",
   "description": "Book bus tickets on GSRTC and Tanna Travels with an AI assistant. It fills the forms; you always pay yourself.",
   "author": {
     "name": "Yunus Patel"

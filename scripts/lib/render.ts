@@ -2,7 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { derive, TOOL_SUFFIX, type Manifest } from '../../src/manifest.js';
 
-const core = () => readFileSync('playbook/core.md', 'utf8').trim();
+/** `voice: false` drops everything about the browser assistant tools (a Custom GPT has no MCP tools, and its instructions are size-limited). */
+const core = (voice = true) => {
+  const text = readFileSync('playbook/core.md', 'utf8').trim();
+  return voice ? text : text.replace(/## Talking to the user[\s\S]*?(?=## Flow)/, '').replace(/ \(in voice mode:[^)]*\)/, '');
+};
 
 const INTRO = (target: string) =>
   `You help the user book a bus ticket on ${target}. You automate the browsing and form-filling.\n` +
@@ -11,7 +15,7 @@ const INTRO = (target: string) =>
 /** The platform-specific half of a playbook: facts, human steps, and how to drive the site. */
 export type Target = 'repo' | 'plugin';
 
-export function platformSection(m: Manifest, target: Target = 'repo'): string {
+export function platformSection(m: Manifest, target: Target = 'repo', voice = true): string {
   const d = derive(m);
   const P = d.toolPrefix;
   const L: string[] = [`## Platform: ${m.name} (\`${m.id}\`)`, '', `Site: ${m.baseUrl}`];
@@ -40,7 +44,9 @@ export function platformSection(m: Manifest, target: Target = 'repo'): string {
   L.push('', '### How to drive the browser (use the first option available)');
   const chain = d.stages.map(s => `\`${P}_${TOOL_SUFFIX[s]}\``).join(' -> ');
   L.push(`1. **MCP tools \`${P}_*\`** (best; ${target === 'plugin' ? 'provided by this plugin' : `server \`${d.serverName}\` from this repo`}): ${chain}.` +
-    (m.implemented.payment ? ` \`${P}_${TOOL_SUFFIX.payment}\` needs \`userConfirmed: true\`, only after the step-7 yes.` : ''));
+    (m.implemented.payment ? ` \`${P}_${TOOL_SUFFIX.payment}\` needs \`userConfirmed: true\`, only after the step-7 yes.` : '') +
+    (voice ? ` Ask the user with \`${P}_ask_user\` / \`${P}_ask_form\` (shown and read aloud in the browser; see "Talking to the user"), and call \`${P}_await_answer\` if a result says "waiting".` : '') +
+    (voice && m.implemented.payment ? ` In voice mode \`${P}_${TOOL_SUFFIX.payment}\` only works after the user taps "Proceed to payment" in the browser (\`${P}_ask_user\` kind \`confirm_payment\`).` : ''));
   L.push(m.siteMap.length
     ? `2. **Generic browser tools** (e.g. Playwright MCP), using this site map:\n${m.siteMap.map(s => `   - ${s}`).join('\n')}`
     : `2. **Generic browser tools:** no site map is documented yet (see \`platforms/${m.id}/NOTES.md\`).`);
@@ -51,13 +57,13 @@ export function platformSection(m: Manifest, target: Target = 'repo'): string {
 }
 
 /** Skill / prompt / GPT text for ONE platform. */
-export function platformDoc(m: Manifest, target: Target = 'repo'): string {
+export function platformDoc(m: Manifest, target: Target = 'repo', voice = true): string {
   const d = derive(m);
   // Put the draft warning FIRST: the flow below describes all eight steps, but only some are automated here.
   const draft = m.status === 'draft'
     ? `> **DRAFT platform: automation stops after "${d.stages[d.stages.length - 1]}".** Only run the flow up to that step; then tell the user what is not automated yet (${d.missing.join(', ')}) and leave the browser window to them. Details in the platform section at the end.\n\n`
     : '';
-  return `# Bus booking on ${m.name} (${d.host}) (human pays)\n\n${INTRO(m.baseUrl)}\n\n${draft}${core()}\n\n${platformSection(m, target)}\n`;
+  return `# Bus booking on ${m.name} (${d.host}) (human pays)\n\n${INTRO(m.baseUrl)}\n\n${draft}${core(voice)}\n\n${platformSection(m, target, voice)}\n`;
 }
 
 /** Router text for tools that load ONE instructions file (Copilot, Codex/AGENTS.md, Custom GPT, the router skill). */
