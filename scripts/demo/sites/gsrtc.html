@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Demo State Transport Portal (simulated)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- SIMULATED SITE for the demo video. It reproduces the DOM contract (ids/classes/handlers) that platforms/gsrtc/adapter.ts drives,
+     with generic styling. It is not the operator's website and uses none of its branding. Served only inside the demo harness. -->
+<style>
+  *{box-sizing:border-box} body{margin:0;padding-top:78px;font:14.5px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f1f5f2;color:#1f2937}
+  header{background:#7a1f1f;color:#fff;padding:12px 28px;display:flex;gap:16px;align-items:center} header b{font-size:20px} header span{opacity:.8;font-size:13px}
+  .sim{background:#fff3cd;color:#7a5b00;text-align:center;font-size:12px;padding:3px;border-bottom:1px solid #ffe08a}
+  main{max-width:1080px;margin:0 auto;padding:16px}
+  .card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(15,23,42,.12);padding:14px;margin-bottom:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}.tabs span{padding:7px 14px;border-radius:6px 6px 0 0;background:#e2e8f0;font-weight:600;font-size:13px}.tabs span.on{background:#7a1f1f;color:#fff}
+  #advance .row{display:grid;grid-template-columns:1.4fr 1.4fr 1fr 110px auto;gap:10px;align-items:end;position:relative}
+  label.l{display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:3px}
+  input.t,select.t{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:6px;font-size:14.5px;background:#fff}
+  .btn-search{background:#c2410c;color:#fff;border:0;border-radius:6px;padding:11px 18px;font-weight:700;cursor:pointer;font-size:14.5px}
+  .opt{margin-top:8px;font-size:13px;color:#475569}
+  ul.ui-autocomplete{position:absolute;z-index:40;margin:0;padding:0;list-style:none;background:#fff;border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 6px 18px rgba(15,23,42,.2);max-height:230px;overflow:auto;min-width:300px}
+  li.ui-menu-item{padding:8px 11px;cursor:pointer;font-size:13.5px} li.ui-menu-item:hover{background:#fde8d8}
+  #ui-datepicker-div{position:absolute;z-index:45;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 22px rgba(15,23,42,.22);padding:8px;width:270px;display:none}
+  .ui-datepicker-header{display:flex;justify-content:space-between;align-items:center;font-weight:700;padding:2px 4px 6px}
+  .ui-datepicker-header a{cursor:pointer;padding:2px 8px;border-radius:4px;color:#7a1f1f;text-decoration:none} .ui-datepicker-header a.ui-state-disabled{color:#cbd5e1;cursor:default}
+  #ui-datepicker-div table{width:100%;border-collapse:collapse;text-align:center} #ui-datepicker-div th,#ui-datepicker-div td{padding:2px;font-size:12.5px}
+  #ui-datepicker-div td a,#ui-datepicker-div td span{display:block;padding:6px 0;border-radius:5px;text-decoration:none;color:#1f2937;cursor:pointer} #ui-datepicker-div td a:hover{background:#fde8d8}
+  #ui-datepicker-div td.ui-state-disabled span{color:#cbd5e1}
+  #popup-overlay{position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:100;display:flex;align-items:center;justify-content:center}
+  #popup-overlay .pb{background:#fff;border-radius:12px;padding:22px 26px;width:420px;text-align:center}
+  .svc{display:grid;grid-template-columns:1.1fr 1.6fr 1fr 130px;gap:10px;align-items:center}
+  .svc .time{font-size:20px;font-weight:700}.svc .m{color:#64748b;font-size:12.5px}.fare{font-size:12px;color:#64748b}.fare b{font-size:20px;color:#7a1f1f}
+  .selb button{background:#c2410c;color:#fff;border:0;border-radius:6px;padding:9px 12px;font-weight:700;cursor:pointer;font-size:13px}
+  .lay{display:grid;grid-template-columns:auto 1fr;gap:24px;border-top:1px dashed #cbd5e1;margin-top:12px;padding-top:12px}
+  .deck{display:grid;grid-template-columns:repeat(2,40px) 24px repeat(2,40px);gap:7px;padding:10px 12px 12px;border:2px solid #94a3b8;border-radius:14px;background:#f8fafc;height:max-content;position:relative}
+  .deck img.st{grid-column:1/-1;justify-self:start;width:30px;height:30px;margin-bottom:4px}
+  .sw{width:40px;height:38px;border-radius:6px;border:2px solid #16a34a;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12.5px;color:#166534}
+  .sw img{display:none} a.sa{text-decoration:none} a.sa:hover .sw{background:#dcfce7}
+  .sw.bk{border-color:#94a3b8;background:#cbd5e1;color:#64748b}.sw.on{background:#c2410c;border-color:#9a3412;color:#fff}
+  .form .g{display:grid;grid-template-columns:2fr 70px 110px;gap:8px;margin-bottom:8px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}
+  .bookbtn{display:inline-block;background:#7a1f1f;color:#fff;text-decoration:none;padding:10px 26px;border-radius:6px;font-weight:700;margin-top:6px}
+  .pay{max-width:560px;margin:24px auto}.pay .meth{display:flex;gap:16px;margin:12px 0}
+  #hideconfirm1{background:#16a34a;color:#fff;border:0;border-radius:6px;padding:12px 22px;font-size:16px;font-weight:700;cursor:pointer}
+</style></head>
+<body>
+<header><b>Demo State Transport</b><span>simulated site &middot; DOM contract of the GSRTC-style adapter</span></header>
+<div class="sim">SIMULATED DEMO SITE &mdash; not the real operator website. No seat is held and no payment is possible here.</div>
+<main id="app"></main>
+<div id="popup-overlay"><div class="pb"><h3 style="margin-top:0">Welcome</h3><p>Sample announcement popup. The adapter closes it before it does anything else.</p><button id="popup-close" class="btn-search">Close</button></div></div>
+<div id="ui-datepicker-div"></div>
+<script>
+(function () {
+  var STATIONS = ['AHMEDABAD GITA MANDIR BUS PORT', 'AHMEDABAD PALDI', 'AHMEDABAD KALUPUR RAILWAY STATION', 'AHMEDABAD AIRPORT T2', 'RAJKOT BUSPORT', 'RAJKOT NEHRU NAGAR', 'SURAT BUS PORT', 'VADODARA BUS PORT', 'SOMNATH', 'JAMNAGAR BUS PORT'];
+  // [type, duration, departure, fare]
+  var SERVICES = [
+    ['VOLVO', '04:30', '06:00', 450, 12], ['EXPRESS', '05:15', '06:00', 270, 20],
+    ['GURJARNAGARI', '05:00', '07:30', 310, 26], ['VOLVO', '04:30', '09:00', 450, 9]
+  ];
+  var BOOKED = [1, 2, 7, 8, 15, 16, 22, 31];
+  var PICK = ['Gita Mandir Bus Port (06:00)', 'Nehrunagar Chokdi (06:20)', 'Sarkhej Circle (06:35)'];
+  var DROP = ['Rajkot Busport (10:30)', 'Rajkot Gondal Road Chokdi (10:15)', 'Rajkot Bhaktinagar Circle (10:05)'];
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var app = document.getElementById('app'), picker = document.getElementById('ui-datepicker-div');
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
+  var S = { view: new Date(), date: null, sel: [], open: null };
+  var STEER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><!--busSteering--><circle cx="15" cy="15" r="12" fill="none" stroke="#475569" stroke-width="3"/><circle cx="15" cy="15" r="3" fill="#475569"/></svg>');
+  var PIX = function (tag) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><!--' + tag + '--></svg>'); };
+
+  document.getElementById('popup-close').addEventListener('click', function () { document.getElementById('popup-overlay').style.display = 'none'; });
+
+  // ---------------------------------------------------------------- home
+  function renderHome(keep) {
+    var q = keep || {};
+    app.innerHTML = '<div class="card"><div class="tabs"><span class="on">Advance Booking</span><span>Bus Pass</span><span>Track Bus</span></div>' +
+      '<div id="advance"><div class="row">' +
+      '<div style="position:relative"><label class="l">FROM STATION</label><input class="t" id="matchStartPlaceA" autocomplete="off" placeholder="Type 3+ letters"></div>' +
+      '<div style="position:relative"><label class="l">TO STATION</label><input class="t" id="matchEndPlaceA" autocomplete="off" placeholder="Type 3+ letters"></div>' +
+      '<div style="position:relative"><label class="l">JOURNEY DATE</label><input class="t" id="datepickerOA" readonly placeholder="Select date"></div>' +
+      '<div><label class="l">SEATS</label><select class="t" id="selectNoOfPassengersA">' + [1,2,3,4,5,6].map(function (n) { return '<option value="' + n + '">' + n + '</option>'; }).join('') + '</select></div>' +
+      '<button class="btn-search" type="button">SEARCH</button></div>' +
+      '<div class="opt"><label><input type="checkbox" id="singleLadyA"> Single Lady (one woman travelling alone)</label></div></div></div>';
+    S.from = ''; S.to = ''; S.date = null;
+    station('matchStartPlaceA', 'from'); station('matchEndPlaceA', 'to');
+    var di = document.getElementById('datepickerOA');
+    di.addEventListener('click', function () { drawPicker(di); });
+    document.getElementById('singleLadyA').addEventListener('change', function (e) { var sel = document.getElementById('selectNoOfPassengersA'); if (e.target.checked) { sel.value = '1'; sel.disabled = true; } else sel.disabled = false; });
+    document.querySelector('#advance button.btn-search').addEventListener('click', function () {
+      if (!S.from || !S.to || !S.date) { alert('Please select From, To and Date'); return; }
+      var n = Number(document.getElementById('selectNoOfPassengersA').value);
+      sessionStorage.setItem('gq', JSON.stringify({ from: S.from, to: S.to, date: S.date.toDateString(), n: n }));
+      history.pushState({}, '', '/OPRSOnline/jqreq.do?hiddenAction=SearchServiceForHome'); renderResults();
+    });
+  }
+  function closeMenus() { document.querySelectorAll('ul.ui-autocomplete').forEach(function (u) { u.remove(); }); picker.style.display = 'none'; }
+  document.addEventListener('click', function (e) { if (!e.target.closest('input.t,ul.ui-autocomplete,#ui-datepicker-div')) closeMenus(); });
+
+  function station(id, key) {
+    var input = document.getElementById(id);
+    input.addEventListener('input', function () {
+      S[key] = ''; closeMenus();
+      var v = input.value.trim().toLowerCase(); if (v.length < 3) return;
+      var hits = STATIONS.filter(function (s) { return s.toLowerCase().indexOf(v) >= 0; }); if (!hits.length) return;
+      var ul = document.createElement('ul'); ul.className = 'ui-autocomplete ui-menu';
+      hits.forEach(function (s) {
+        var li = document.createElement('li'); li.className = 'ui-menu-item'; li.textContent = s;
+        li.addEventListener('click', function () { input.value = s; S[key] = s; closeMenus(); });
+        ul.appendChild(li);
+      });
+      input.parentNode.appendChild(ul); ul.style.left = '0'; ul.style.top = (input.offsetTop + input.offsetHeight + 2) + 'px';
+    });
+  }
+
+  function drawPicker(anchor) {
+    var v = S.view, y = v.getFullYear(), m = v.getMonth(), today = new Date(); today.setHours(0, 0, 0, 0);
+    var max = new Date(today); max.setDate(max.getDate() + 90);
+    var prevOff = new Date(y, m, 1) <= today, nextOff = new Date(y, m + 1, 1) > max;
+    var first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), html = '';
+    html += '<div class="ui-datepicker-header"><a class="ui-datepicker-prev' + (prevOff ? ' ui-state-disabled' : '') + '">&lsaquo;</a>' +
+      '<div class="ui-datepicker-title"><span class="ui-datepicker-month">' + MONTHS[m] + '</span> <span class="ui-datepicker-year">' + y + '</span></div>' +
+      '<a class="ui-datepicker-next' + (nextOff ? ' ui-state-disabled' : '') + '">&rsaquo;</a></div><table><thead><tr>' + ['Su','Mo','Tu','We','Th','Fr','Sa'].map(function (d) { return '<th>' + d + '</th>'; }).join('') + '</tr></thead><tbody><tr>';
+    for (var i = 0; i < first.getDay(); i++) html += '<td></td>';
+    for (var d = 1; d <= days; d++) {
+      var dt = new Date(y, m, d), off = dt < today || dt > max;
+      if ((first.getDay() + d - 1) % 7 === 0 && d > 1) html += '</tr><tr>';
+      html += off ? '<td class="ui-state-disabled"><span>' + d + '</span></td>' : '<td data-handler="selectDay" data-d="' + d + '"><a>' + d + '</a></td>';
+    }
+    picker.innerHTML = html + '</tr></tbody></table>';
+    picker.style.display = 'block'; picker.style.left = anchor.getBoundingClientRect().left + 'px'; picker.style.top = (anchor.getBoundingClientRect().bottom + window.scrollY + 4) + 'px';
+    picker.querySelector('a.ui-datepicker-prev').addEventListener('click', function () { if (!prevOff) { S.view = new Date(y, m - 1, 1); drawPicker(anchor); } });
+    picker.querySelector('a.ui-datepicker-next').addEventListener('click', function () { if (!nextOff) { S.view = new Date(y, m + 1, 1); drawPicker(anchor); } });
+    picker.querySelectorAll('td[data-handler=selectDay]').forEach(function (td) {
+      td.addEventListener('click', function () {
+        S.date = new Date(y, m, Number(td.getAttribute('data-d')));
+        anchor.value = ('0' + S.date.getDate()).slice(-2) + '/' + ('0' + (S.date.getMonth() + 1)).slice(-2) + '/' + S.date.getFullYear(); picker.style.display = 'none';
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- results
+  function renderResults() {
+    var q = JSON.parse(sessionStorage.getItem('gq')); S.q = q; S.sel = []; S.open = null;
+    var cards = SERVICES.map(function (s, i) {
+      var arr = (function () { var p = s[2].split(':').map(Number), d = s[1].split(':').map(Number), t = p[0] * 60 + p[1] + d[0] * 60 + d[1]; return ('0' + (Math.floor(t / 60) % 24)).slice(-2) + ':' + ('0' + t % 60).slice(-2); })();
+      var args = ['1000' + i, '1', s[0], '1', '1', s[1], s[2], 'GITA MANDIR', q.from, q.to, 'C' + i, 'N'].join(',');
+      return '<div class="card"><div class="svc"><div><div class="time">' + s[2] + '</div><div class="m">' + esc(q.from) + '</div></div>' +
+        '<div><b>' + s[0] + '</b><div class="m">Arrives ' + arr + ' &middot; ' + esc(q.to) + '</div></div>' +
+        '<div class="fare">Fare<br><b>&#8377; <span class="WebRupee">' + s[3] + '</span></b></div>' +
+        '<div class="selb" id="selectButton' + i + '"><button type="button" onclick="showLayOut(\'' + args + '\',\'' + i + '\',\'' + s[4] + '\')">' + s[4] + ' seats</button></div></div>' +
+        '<div id="dvLoadStatusTR' + i + '"></div></div>';
+    }).join('');
+    app.innerHTML = '<div class="card"><b>' + esc(q.from) + ' &rarr; ' + esc(q.to) + '</b> &middot; ' + esc(q.date) + ' &middot; ' + q.n + ' seat(s) &middot; ' + SERVICES.length + ' services</div>' + cards;
+  }
+
+  window.showLayOut = function (args, idx) {
+    idx = Number(idx); if (S.open !== null) { document.getElementById('dvLoadStatusTR' + S.open).innerHTML = ''; } S.open = idx; S.sel = [];
+    var box = document.getElementById('dvLoadStatusTR' + idx), seatsHtml = '';
+    for (var n = 1; n <= 40; n++) {
+      if ((n - 1) % 4 === 2) seatsHtml += '<div></div>';
+      seatsHtml += BOOKED.indexOf(n) >= 0
+        ? '<div><div class="sw bk"><img title="' + n + '" src="' + PIX('bookedSeatnew') + '">' + n + '</div></div>'
+        : '<div><a class="sa" href="javascript:SelectSeat(\'' + n + '\',' + idx + ')" title="' + n + '"><div class="sw"><img title="' + n + '" src="' + PIX('availableSeat') + '">' + n + '</div></a></div>';
+    }
+    var g = ''; for (var i = 0; i < S.q.n; i++) g += '<div class="g" data-row="' + i + '" style="display:none"><input class="t" name="txtNameArray' + idx + '" placeholder="Passenger name"><input class="t" name="txtAgeArray' + idx + '" placeholder="Age"><select class="t" name="selectGenderArray' + idx + '"><option>Male</option><option>Female</option></select></div>';
+    box.innerHTML = '<div class="lay"><div><div class="deck"><img class="st" src="' + STEER + '">' + seatsHtml + '</div></div>' +
+      '<div class="form"><div class="two"><div><label class="l">PICKUP POINT</label><select class="t" id="selectPickupPoint' + idx + '"><option>Select Pickup Point</option>' + PICK.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select></div>' +
+      '<div><label class="l">DROP POINT</label><select class="t" id="selectDropOffPoint' + idx + '"><option>Select Drop Off Point</option>' + DROP.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select></div></div>' +
+      '<div id="shown' + idx + '" style="margin:6px 0;font-weight:700">Seat No(s): <span id="seatlist' + idx + '"></span> Email Id</div>' + g +
+      '<div class="two"><div><input class="t" id="txtEmailID' + idx + '" placeholder="Email id"></div><div><input class="t" id="txtMobileNo' + idx + '" placeholder="Mobile no."></div></div>' +
+      '<a class="bookbtn" href="javascript:GetFareDetails(' + idx + ')">BOOK</a></div></div>';
+  };
+  window.SelectSeat = function (label, idx) {
+    var wrap = document.querySelector('#dvLoadStatusTR' + idx + ' a[title="' + label + '"] .sw');
+    var at = S.sel.indexOf(label);
+    if (at >= 0) { S.sel.splice(at, 1); wrap.classList.remove('on'); }
+    else {
+      if (S.sel.length >= S.q.n) { alert('You can select only ' + S.q.n + ' seat(s)'); return; }
+      S.sel.push(label); wrap.classList.add('on');
+    }
+    document.getElementById('seatlist' + idx).textContent = S.sel.join(', ');
+    document.querySelectorAll('#dvLoadStatusTR' + idx + ' .g').forEach(function (row, i) { row.style.display = i < S.sel.length ? 'grid' : 'none'; });
+  };
+  window.GetFareDetails = function (idx) {
+    var box = document.getElementById('dvLoadStatusTR' + idx), names = box.querySelectorAll('input[name=txtNameArray' + idx + ']'), ages = box.querySelectorAll('input[name=txtAgeArray' + idx + ']');
+    if (!S.sel.length) return alert('Please select a seat');
+    for (var i = 0; i < S.sel.length; i++) { if (!names[i].value.trim()) return alert('Please enter passenger name'); if (!/^\d{1,3}$/.test(ages[i].value.trim())) return alert('Please enter passenger age'); }
+    if (/^Select/.test(document.getElementById('selectPickupPoint' + idx).value) || /^Select/.test(document.getElementById('selectDropOffPoint' + idx).value)) return alert('Please select pickup and drop points');
+    if (!/^[6-9]\d{9}$/.test(document.getElementById('txtMobileNo' + idx).value)) return alert('Please enter a valid mobile number');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(document.getElementById('txtEmailID' + idx).value)) return alert('Please enter a valid email id');
+    var fare = SERVICES[idx][3] * S.sel.length, gst = Math.round(fare * 0.05), fee = 20 * S.sel.length;
+    sessionStorage.setItem('gtotal', (fare + gst + fee).toFixed(2));
+    history.pushState({}, '', '/OPRSOnline/advanceBooking.do'); renderPayment();
+  };
+
+  // ---------------------------------------------------------------- payment selection (human steps)
+  function renderPayment() {
+    var t = sessionStorage.getItem('gtotal') || '0.00';
+    app.innerHTML = '<div class="card pay"><h2 style="margin-top:0">Payment selection (simulated)</h2>' +
+      '<p style="color:#b45309"><b>Your seat is held. Complete the payment within 15 minutes.</b></p>' +
+      '<label><input type="checkbox" id="acceptRules_CARD"> I agree to receive booking updates by SMS / WhatsApp</label>' +
+      '<div class="meth"><label><input type="radio" name="m"> Card</label><label><input type="radio" name="m"> UPI</label><label><input type="radio" name="m"> Net Banking</label></div>' +
+      '<button id="hideconfirm1" type="button">Pay Rs.' + t.replace(/\B(?=(\d{3})+(?!\d))/g, ',').replace(/,(\d\d)$/, '.$1') + '</button>' +
+      '<p style="color:#64748b;font-size:12.5px;margin-bottom:0">In the demo this button does nothing: choosing a method and paying is the user\u2019s own step.</p></div>';
+    document.getElementById('hideconfirm1').addEventListener('click', function (e) { e.preventDefault(); });
+  }
+
+  renderHome();
+})();
+</script></body></html>

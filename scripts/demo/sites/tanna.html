@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Demo Bus Portal (simulated)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- SIMULATED SITE for the demo video. It reproduces the DOM contract (ids/classes/roles) that platforms/tanna/adapter.ts drives,
+     with generic styling. It is not the operator's website and uses none of its branding. Served only inside the demo harness. -->
+<style>
+  *{box-sizing:border-box} body{margin:0;padding-top:78px;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef2f7;color:#1f2937}
+  header{background:#0b3d6e;color:#fff;padding:12px 28px;display:flex;align-items:center;gap:16px}
+  header b{font-size:20px;letter-spacing:.3px} header span{opacity:.75;font-size:13px}
+  .sim{background:#fff3cd;color:#7a5b00;text-align:center;font-size:12px;padding:3px;border-bottom:1px solid #ffe08a}
+  main{max-width:1060px;margin:0 auto;padding:18px}
+  .card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(15,23,42,.12);padding:16px;margin-bottom:12px}
+  .search{display:grid;grid-template-columns:1fr 1fr 1fr 150px;gap:12px;align-items:end;position:relative}
+  label.l{display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:3px}
+  input.t{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:6px;font-size:15px}
+  .searchbtn{background:#e8590c;color:#fff;border:0;border-radius:6px;padding:11px;font-size:15px;font-weight:700;cursor:pointer}
+  .rel{position:relative}
+  ul.dd{position:absolute;z-index:20;left:0;right:0;top:100%;margin:2px 0 0;padding:0;list-style:none;background:#fff;border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 6px 18px rgba(15,23,42,.18);max-height:240px;overflow:auto}
+  ul.dd li{padding:8px 11px;cursor:pointer;font-size:14px} ul.dd li:hover{background:#e0efff} ul.dd li.hd{color:#94a3b8;cursor:default}
+  .datepicker-days{position:absolute;z-index:30;top:100%;left:0;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 22px rgba(15,23,42,.2);padding:8px;width:280px}
+  .datepicker-days table{width:100%;border-collapse:collapse;text-align:center}
+  .datepicker-days th,.datepicker-days td{padding:7px 0;font-size:13px}
+  .datepicker-days th.next,.datepicker-days th.prev{cursor:pointer;font-weight:700} .datepicker-days .datepicker-switch{font-weight:700}
+  td.day{cursor:pointer;border-radius:6px} td.day:hover{background:#dbeafe} td.day.old,td.day.new{color:#cbd5e1} td.day.disabled{color:#cbd5e1;cursor:not-allowed;text-decoration:line-through}
+  .route{display:grid;grid-template-columns:150px 1fr 130px 150px;gap:10px;align-items:center}
+  .route .time{font-size:20px;font-weight:700} .route .meta{color:#64748b;font-size:13px}
+  .price{font-size:12px;color:#64748b} .price b{display:block;font-size:20px;color:#0b3d6e}
+  .btn{background:#0b3d6e;color:#fff;border:0;border-radius:6px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:14px}
+  .btn.o{background:#e8590c}
+  .bookingseatchart{border-top:1px dashed #cbd5e1;margin-top:12px;padding-top:12px;display:grid;grid-template-columns:auto 1fr;gap:24px}
+  .deck{display:grid;grid-template-columns:repeat(2,44px) 26px repeat(2,44px);gap:8px;padding:12px;border:2px solid #94a3b8;border-radius:14px;background:#f8fafc;height:max-content}
+  .seat-icon02{height:40px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2px solid #64748b;background:#fff}
+  .seat-icon02.seat_available{cursor:pointer;border-color:#16a34a;color:#166534} .seat-icon02.seat_available:hover{background:#dcfce7}
+  .seat-icon02.seat_reserved{background:#cbd5e1;border-color:#94a3b8;color:#64748b;cursor:not-allowed}
+  .seat-icon02.seat_selected{background:#e8590c;border-color:#c2410c;color:#fff}
+  .aisle{grid-column:3}
+  .legend{font-size:12px;color:#64748b;margin-top:8px} .legend i{display:inline-block;width:12px;height:12px;border:2px solid;border-radius:3px;margin:0 4px 0 12px;vertical-align:-2px}
+  .pts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+  .sum{margin-top:12px;font-weight:600}
+  .modal{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;display:flex;align-items:center;justify-content:center}
+  .modal .box{background:#fff;border-radius:12px;width:min(760px,94vw);max-height:92vh;overflow:auto;padding:18px 22px}
+  .modal h3{margin:0 0 10px} .prow{display:grid;grid-template-columns:2fr 1.2fr .8fr;gap:10px;margin-bottom:10px}
+  .gsel{position:relative} .gsel .t{cursor:pointer;background:#fff}
+  .ck{display:flex;gap:8px;align-items:center;margin:12px 0;cursor:pointer}
+  .ck .bx{width:18px;height:18px;border:2px solid #64748b;border-radius:4px;display:inline-block}
+  #Terms{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px} #Terms:checked + label .bx{background:#0b3d6e;border-color:#0b3d6e;box-shadow:inset 0 0 0 3px #fff}
+  .fare{background:#f1f5f9;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px}
+  .pay{max-width:520px;margin:30px auto} .pay .tabs{display:flex;gap:8px;margin:12px 0}.pay .tabs span{padding:8px 14px;border:1px solid #cbd5e1;border-radius:20px;font-size:13px}
+</style></head>
+<body>
+<header><b>Demo Bus Portal</b><span>simulated site &middot; DOM contract of the Tanna-style adapter</span></header>
+<div class="sim">SIMULATED DEMO SITE &mdash; not the real operator website. No booking is made and no payment is possible here.</div>
+<main id="app"></main>
+<script>
+(function () {
+  var CITIES = ['Ahmedabad', 'Bhavnagar', 'Rajkot', 'Surat', 'Vadodara', 'Mumbai', 'Jamnagar', 'Gandhinagar'];
+  var BUSES = [
+    { dep: '06:00 AM', arr: '10:30 AM', type: '2 X 2 AC Seater', price: 420, seats: 31 },
+    { dep: '09:15 AM', arr: '02:00 PM', type: '2 X 1 AC Sleeper', price: 650, seats: 18 },
+    { dep: '04:30 PM', arr: '09:15 PM', type: '2 X 2 Volvo AC Seater', price: 480, seats: 33 },
+    { dep: '10:45 PM', arr: '03:30 AM', type: '2 X 1 AC Sleeper', price: 700, seats: 22 }
+  ];
+  var RESERVED = [3, 4, 11, 12, 20, 25, 26, 33];
+  var BOARD = ['04:30 PM Ahmedabad - Paldi', '04:45 PM Ahmedabad - Vastral', '05:00 PM Ahmedabad - Narol'];
+  var DROP = ['09:00 PM Bhavnagar - Nilambaug', '09:15 PM Bhavnagar - Kalanala', '09:25 PM Bhavnagar - Sardarnagar'];
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var S = {};
+  var app = document.getElementById('app');
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); };
+
+  function route() {
+    var h = location.hash || '#/';
+    if (/AvailbleRoutes/.test(h) && S.q) renderResults();
+    else if (/Payment/.test(h)) renderPayment();
+    else renderHome();
+  }
+
+  // ---------------------------------------------------------------- home
+  function renderHome() {
+    S = { from: '', to: '', date: null, view: new Date() };
+    app.innerHTML = '<div class="card"><div class="search">' +
+      '<div class="rel"><label class="l">FROM</label><input class="t" id="FromCity" autocomplete="off" placeholder="Leaving from"></div>' +
+      '<div class="rel"><label class="l">TO</label><input class="t" id="ToCity" autocomplete="off" placeholder="Going to"></div>' +
+      '<div class="rel"><label class="l">JOURNEY DATE</label><input class="t" id="txtFromDate" readonly placeholder="Select date"></div>' +
+      '<button class="searchbtn">SEARCH BUSES</button></div></div>' +
+      '<div class="card" style="color:#64748b">Pick two cities and a date. Results come from a built-in sample timetable.</div>';
+    wireCity('FromCity', 'from'); wireCity('ToCity', 'to'); wireDate();
+    app.querySelector('button.searchbtn').addEventListener('click', function () {
+      if (!S.from || !S.to || !S.date) { alert('Please select From, To and Date'); return; }
+      sessionStorage.setItem('q', JSON.stringify({ from: S.from, to: S.to, date: S.date.toDateString() }));
+      S.q = { from: S.from, to: S.to, date: S.date };
+      location.hash = '#/AvailbleRoutes';
+    });
+  }
+  function closeDD() { document.querySelectorAll('ul.dd,.datepicker-days').forEach(function (e) { e.remove(); }); }
+  document.addEventListener('click', function (e) { if (!e.target.closest('.rel,.gsel,ul.dd,.datepicker-days')) closeDD(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDD(); });
+
+  function wireCity(id, key) {
+    var input = document.getElementById(id);
+    function show() {
+      closeDD();
+      var v = input.value.trim().toLowerCase();
+      var list = CITIES.filter(function (c) { return !v || c.toLowerCase().indexOf(v) >= 0; });
+      if (!list.length) return;
+      var ul = document.createElement('ul'); ul.className = 'dd'; ul.setAttribute('role', 'listbox');
+      list.forEach(function (c) {
+        var li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = c;
+        li.addEventListener('click', function () { input.value = c; S[key] = c; closeDD(); });
+        ul.appendChild(li);
+      });
+      input.parentNode.appendChild(ul);
+    }
+    input.addEventListener('input', function () { S[key] = ''; show(); });
+    input.addEventListener('click', show);
+  }
+
+  function wireDate() {
+    var input = document.getElementById('txtFromDate');
+    input.addEventListener('click', function () { closeDD(); drawPicker(input.parentNode); });
+  }
+  function drawPicker(host) {
+    host.querySelectorAll('.datepicker-days').forEach(function (e) { e.remove(); });
+    var v = S.view, y = v.getFullYear(), m = v.getMonth(), today = new Date(); today.setHours(0, 0, 0, 0);
+    var first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+    var max = new Date(today); max.setDate(max.getDate() + 90);
+    var atMax = new Date(y, m + 1, 1) > max;
+    var html = '<table><thead><tr><th class="prev" style="visibility:' + (new Date(y, m, 1) <= today ? 'hidden' : 'visible') + '">&lsaquo;</th>' +
+      '<th colspan="5" class="datepicker-switch">' + MONTHS[m] + ' ' + y + '</th><th class="next" style="visibility:' + (atMax ? 'hidden' : 'visible') + '">&rsaquo;</th></tr>' +
+      '<tr>' + ['Su','Mo','Tu','We','Th','Fr','Sa'].map(function (d) { return '<th>' + d + '</th>'; }).join('') + '</tr></thead><tbody>';
+    for (var r = 0; r < 6; r++) {
+      html += '<tr>';
+      for (var c = 0; c < 7; c++) {
+        var d = new Date(start); d.setDate(start.getDate() + r * 7 + c);
+        var cls = 'day' + (d.getMonth() < m || d.getFullYear() < y ? ' old' : (d.getMonth() > m || d.getFullYear() > y ? ' new' : '')) + (d < today || d > max ? ' disabled' : '');
+        html += '<td class="' + cls + '" data-t="' + d.getTime() + '">' + d.getDate() + '</td>';
+      }
+      html += '</tr>';
+    }
+    var box = document.createElement('div'); box.className = 'datepicker-days'; box.innerHTML = html + '</tbody></table>';
+    host.appendChild(box);
+    box.querySelector('th.prev').addEventListener('click', function (e) { e.stopPropagation(); S.view = new Date(y, m - 1, 1); drawPicker(host); });
+    box.querySelector('th.next').addEventListener('click', function (e) { e.stopPropagation(); S.view = new Date(y, m + 1, 1); drawPicker(host); });
+    box.querySelectorAll('td.day').forEach(function (td) {
+      td.addEventListener('click', function () {
+        if (td.classList.contains('disabled')) return;
+        S.date = new Date(Number(td.getAttribute('data-t')));
+        document.getElementById('txtFromDate').value = S.date.getDate() + '-' + (S.date.getMonth() + 1) + '-' + S.date.getFullYear();
+        closeDD();
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- results
+  function renderResults() {
+    var q = JSON.parse(sessionStorage.getItem('q'));
+    S.q = q; S.open = null; S.sel = [];
+    var cards = BUSES.map(function (b, i) {
+      return '<div class="card" id="bus' + i + '"><div class="route">' +
+        '<div><div class="time">' + b.dep + '</div><div class="meta">' + esc(q.from) + '</div></div>' +
+        '<div><div class="meta">' + esc(b.type) + '</div><div class="meta">Arrives ' + b.arr + ' &middot; ' + esc(q.to) + '</div></div>' +
+        '<div class="price">STARTS AT<b>&#8377; ' + b.price + '</b><span>' + b.seats + ' Seats Available</span></div>' +
+        '<div><button class="btn o" id="SelectseatTab_' + i + '">View Seats</button></div></div><div class="slot"></div></div>';
+    }).join('');
+    app.innerHTML = '<div class="card"><b>' + esc(q.from) + ' &rarr; ' + esc(q.to) + '</b> &middot; ' + esc(q.date) + ' &middot; ' + BUSES.length + ' buses</div>' + cards;
+    BUSES.forEach(function (b, i) { document.getElementById('SelectseatTab_' + i).addEventListener('click', function () { openSeats(i); }); });
+  }
+
+  function openSeats(i) {
+    S.open = i; S.sel = [];
+    var slot = document.querySelector('#bus' + i + ' .slot');
+    var seatsHtml = '';
+    for (var n = 1; n <= 40; n++) {
+      var col = (n - 1) % 4;
+      if (col === 2) seatsHtml += '<div class="aisle" style="grid-column:3"></div>';
+      var cls = RESERVED.indexOf(n) >= 0 ? 'seat_reserved' : 'seat_available';
+      seatsHtml += '<div class="seat-icon02 ' + cls + '" data-n="' + n + '"><span class="seat">' + n + '</span></div>';
+    }
+    slot.innerHTML = '<div class="bookingseatchart"><div><div class="deck">' + seatsHtml + '</div>' +
+      '<div class="legend"><i style="border-color:#16a34a"></i>Available<i style="border-color:#94a3b8;background:#cbd5e1"></i>Booked<i style="border-color:#c2410c;background:#e8590c"></i>Selected</div></div>' +
+      '<div><b>Select boarding &amp; dropping points</b><div class="pts">' +
+      '<div class="rel"><label class="l">BOARDING POINT</label><input class="t" id="ddlboardingPoint" readonly placeholder="Select Boarding Point"></div>' +
+      '<div class="rel"><label class="l">DROPPING POINT</label><input class="t" id="ddldroppingPoint" readonly placeholder="Select Dropping Point"></div></div>' +
+      '<div class="sum" id="sum">Selected seats: none</div><p><button class="btn o" id="cont">CONTINUE</button></p></div></div>';
+    document.getElementById('SelectseatTab_' + i).style.display = 'none';
+    slot.querySelectorAll('.seat-icon02').forEach(function (el) {
+      el.addEventListener('click', function () {
+        var n = el.getAttribute('data-n');
+        if (el.classList.contains('seat_reserved')) return;
+        if (el.classList.contains('seat_selected')) { el.classList.remove('seat_selected'); el.classList.add('seat_available'); S.sel = S.sel.filter(function (x) { return x !== n; }); }
+        else { el.classList.remove('seat_available'); el.classList.add('seat_selected'); S.sel.push(n); }
+        document.getElementById('sum').textContent = 'Selected seats: ' + (S.sel.join(', ') || 'none') + (S.sel.length ? '  \u00b7  \u20b9 ' + S.sel.length * BUSES[i].price : '');
+      });
+    });
+    pointDD('ddlboardingPoint', 'Select Boarding Point', BOARD);
+    pointDD('ddldroppingPoint', 'Select Dropping Point', DROP);
+    document.getElementById('cont').addEventListener('click', function () {
+      if (!S.sel.length) { alert('Please select a seat'); return; }
+      if (!S.board || !S.drop) { alert('Please select boarding and dropping points'); return; }
+      openModal();
+    });
+  }
+  function pointDD(id, hd, list) {
+    var input = document.getElementById(id);
+    input.addEventListener('click', function () {
+      closeDD();
+      var ul = document.createElement('ul'); ul.className = 'dd'; ul.setAttribute('role', 'listbox');
+      var h = document.createElement('li'); h.className = 'hd'; h.setAttribute('role', 'option'); h.textContent = hd; ul.appendChild(h);
+      list.forEach(function (p) {
+        var li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = p;
+        li.addEventListener('click', function () { input.value = p; S[id === 'ddlboardingPoint' ? 'board' : 'drop'] = p; closeDD(); });
+        ul.appendChild(li);
+      });
+      input.parentNode.appendChild(ul);
+    });
+  }
+
+  // ---------------------------------------------------------------- passenger modal
+  function openModal() {
+    var b = BUSES[S.open], rows = '';
+    S.sel.forEach(function (n, i) {
+      rows += '<div class="prow"><div><label class="l">PASSENGER ' + (i + 1) + ' NAME</label><input class="t" id="Journy_0_' + i + '_name" name="name" autocomplete="off"></div>' +
+        '<div class="gsel"><label class="l">GENDER</label><input class="t" id="Journy_0_' + i + '_gender" readonly placeholder="Select gender"></div>' +
+        '<div><label class="l">SEAT</label><input class="t" readonly value="' + n + '" style="background:#f1f5f9"></div></div>';
+    });
+    var fare = S.sel.length * b.price, gst = Math.round(fare * 0.05);
+    var el = document.createElement('div'); el.className = 'modal'; el.id = 'pmodal';
+    el.innerHTML = '<div class="box" role="dialog" aria-label="Customer Information"><h3>Customer Information</h3>' +
+      '<div class="meta" style="color:#64748b;margin-bottom:10px">' + esc(S.q.from) + ' &rarr; ' + esc(S.q.to) + ' &middot; ' + esc(S.q.date) + ' &middot; ' + b.dep + ' &middot; ' + esc(b.type) + '<br>Boarding: ' + esc(S.board) + '<br>Dropping: ' + esc(S.drop) + '</div>' +
+      rows +
+      '<div class="prow" style="grid-template-columns:1fr 1fr"><div><label class="l">MOBILE</label><input class="t" name="custMobile" inputmode="numeric"></div><div><label class="l">EMAIL</label><input class="t" name="custEmail"></div></div>' +
+      '<div class="fare">Seats: ' + S.sel.join(', ') + '<br>Base fare: &#8377; ' + fare + ' &nbsp;+&nbsp; GST: &#8377; ' + gst + '<br><b>Total payable: &#8377; ' + (fare + gst) + '</b></div>' +
+      '<input type="checkbox" id="Terms"><label for="Terms" class="ck"><span class="bx"></span><span>I Agree To All Terms &amp; Conditions</span></label>' +
+      '<div style="text-align:right"><button class="btn o" id="ptp">Proceed To Payment</button></div></div>';
+    document.body.appendChild(el);
+    S.sel.forEach(function (n, i) {
+      var g = document.getElementById('Journy_0_' + i + '_gender');
+      g.addEventListener('click', function (e) {
+        e.stopPropagation();
+        el.querySelectorAll('ul.dd').forEach(function (u) { u.remove(); });
+        var ul = document.createElement('ul'); ul.className = 'dd'; ul.setAttribute('role', 'listbox');
+        ['Male', 'Female', 'Other'].forEach(function (x) {
+          var li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = x;
+          li.addEventListener('click', function (ev) { ev.stopPropagation(); g.value = x; ul.remove(); });
+          ul.appendChild(li);
+        });
+        g.parentNode.appendChild(ul);
+      });
+    });
+    document.getElementById('ptp').addEventListener('click', function () {
+      var names = el.querySelectorAll('input[name=name]'), ok = true;
+      names.forEach(function (n, i) { if (!n.value.trim() || !document.getElementById('Journy_0_' + i + '_gender').value) ok = false; });
+      if (!ok) { alert('Please enter name and gender for every passenger'); return; }
+      if (!document.getElementById('Terms').checked) { alert('Please accept the Terms & Conditions'); return; }
+      location.hash = '#/Payment';
+    });
+  }
+
+  // ---------------------------------------------------------------- payment (placeholder gateway)
+  function renderPayment() {
+    var m = document.getElementById('pmodal'); if (m) m.remove();
+    app.innerHTML = '<div class="card pay"><h2 style="margin-top:0">Payment gateway (simulated)</h2><p>The assistant stops here. <b>You</b> choose a method and pay.</p>' +
+      '<div class="tabs"><span>UPI</span><span>Debit / Credit card</span><span>Net banking</span></div>' +
+      '<p style="color:#64748b;font-size:13px">This placeholder page has no payment form: it only stands in for the operator\u2019s gateway in the demo.</p></div>';
+  }
+
+  window.addEventListener('hashchange', function () { var m = document.getElementById('pmodal'); if (m && !/Payment/.test(location.hash)) m.remove(); route(); });
+  route();
+})();
+</script></body></html>

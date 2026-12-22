@@ -8,6 +8,26 @@ search -> View Seats (time you give) -> select seat(s) -> ask pickup/drop -> Con
        -> ask passenger details -> fill + tick Terms -> confirm -> Proceed To Payment -> YOU pay
 ```
 
+## Demo video
+
+<video src="docs/bus-booking-demo.webm" poster="docs/bus-booking-demo-poster.jpg" controls muted playsinline width="100%">
+  <a href="docs/bus-booking-demo.webm"><img src="docs/bus-booking-demo-poster.jpg" alt="End-to-end demo: an AI assistant books a Tanna Travels and a GSRTC ticket up to the payment page"></a>
+</video>
+
+**[Watch the end-to-end demo](docs/bus-booking-demo.webm)** (3 min 36 s, 3.5 MB, no sound, captions on screen). If the player above does not load, open the file directly.
+
+It books one ticket on each platform, from the first question to the payment page, and shows the guard rails on the way:
+
+| Part | What you see |
+|---|---|
+| Both | Questions appear in the booking window (prefilled with what the user already said) and are answered by tap or typing; the AI's MCP call and the server's reply are shown at the top |
+| Tanna Travels | City search and calendar, a taken seat refused with the free seats listed, seat swap chosen by the user, pickup/drop from the site's lists, passenger form with the Terms box ticked by the user, "no age field" disclosed, total read from the site |
+| GSRTC | An ambiguous station refused (the user picks), two buses at 06:00 refused (the user picks the category), age required, the seat-hold warning in the summary, BOOK reaching the payment-selection page |
+| Safety gate | The AI says "confirmed" but the user has not tapped: the payment tool refuses. Only a real tap on **Proceed to payment** lets it continue; then it stops and the page is yours |
+| Last card | The checks made during the recording itself, plus the result of `npm run verify` and `npm run test:assistant` run just before it |
+
+**What is real and what is simulated.** The MCP server (`src/mcp-server.ts` over stdio), the platform adapters, the booking state machine, the payment gate and the in-browser assistant panel are the real code. The two booking *sites* are local look-alikes (`scripts/demo/sites/`) with generic styling and a "simulated" banner, served inside the recorded browser only; every request to a real host is blocked, so nothing is searched, held or paid. The *AI model* is a script that follows [the playbook](playbook/core.md) call by call, and the *human* is a script that taps and types in the panel. The recording therefore shows that the code path works end to end; it does **not** prove that the live operator sites still match the adapters (for that run `npm run smoke -- --platform <id>`, see [Testing](#testing)). Re-record it with `npm run demo:video` (needs Chrome and Playwright's ffmpeg: `npx playwright install ffmpeg`).
+
 ## Platforms
 
 <!-- platforms:start -->
@@ -162,6 +182,7 @@ published to every tool, with an honest "stops after X" banner. A freshly scaffo
 ## Testing
 - `npm test`: unit tests (speech-text normaliser: spoken digits/emails/names in English, Hindi, Gujarati; yes/no; option matching). Part of `npm run verify`.
 - `npm run test:assistant`: drives the real browser panel in headless Chrome (typed answers, long wait, reload, form validation, the payment tap gate, host allow-list). Needs Chrome or `npx playwright install chromium`.
+- `npm run demo:video`: re-records [the demo video](#demo-video) (`docs/bus-booking-demo.webm`). It runs the real MCP server and adapters against local simulated sites, makes 24 assertions along the way and exits non-zero if one fails, so it doubles as an end-to-end regression run. Add `-- --skip-checks` to skip the `verify` / `test:assistant` pre-flight, or `-- --only tanna|gsrtc` for one platform.
 - **Voice cannot be automated.** Before a release, check by hand on a real Chrome: (1) a question appears, comes to the front and is read aloud; (2) the mic prompt, then speak an answer in each language; (3) a spoken phone number and email land correctly in the form; (4) "yes" on the payment summary only highlights the button; (5) both platforms, search through to the payment page (stop before paying); (6) the panel is gone on the payment page.
 - `npm run smoke -- --platform <id>` drives that platform's MCP server against the live site with dummy data, headless, up to the filled form,
 and sanity-checks the parsed results. It never calls the payment tool. Failure screenshots go to a private temp folder (`$TMPDIR/bus-booking-artifacts`; override with `BUS_ARTIFACTS_DIR`).
